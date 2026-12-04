@@ -1,8 +1,8 @@
 /* Timer de paro · FAC — funciona sin conexión.
    La página se pide primero a la red (para recibir actualizaciones) y, si no hay conexión, sale de la caché. */
-const CACHE = 'fac-paro-v1';
+const CACHE = 'fac-paro-v2';
 const ASSETS = ['./', './index.html', './manifest.json', './assets/icon.svg', './assets/icon-180.png',
-  './assets/icon-192.png', './assets/icon-512.png', './assets/logo-fac.webp', './assets/logo-salud-digital.png'];
+  './assets/icon-192.png', './assets/icon-512.png', './assets/logo-fac.webp', './assets/logo-salud-digital.png', './assets/qr-instalar.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));

@@ -41,12 +41,12 @@ input{font:inherit;color:inherit}
 
 /* ---------- Barra superior ---------- */
 .top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(0,13,51,.72);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
-.top .logo{height:30px;background:#fff;padding:5px 9px;border-radius:10px;box-sizing:content-box;flex:none}
+.top .logo{height:34px;background:#fff;padding:4px 8px;border-radius:10px;box-sizing:content-box;flex:none}
 .top .ttl{font-weight:700;letter-spacing:-.01em;font-size:15px;line-height:1.1}
 .top .ttl small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
 .top .sp{flex:1}
 .top .ttl{white-space:nowrap}
-@media(max-width:560px){.top{gap:8px;padding-left:12px;padding-right:12px}.top .logo{height:20px;padding:5px 7px;border-radius:8px}.top .ttl{font-size:13px}.top .ttl small{font-size:10px}.clock{font-size:14px;padding:0}}
+@media(max-width:560px){.top{gap:8px;padding-left:12px;padding-right:12px}.top .logo{height:28px;padding:3px 6px;border-radius:8px}.top .ttl{font-size:13px}.top .ttl small{font-size:10px}.clock{font-size:14px;padding:0}}
 @media(max-width:380px){.top .ttl{display:none}}
 .ibtn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--soft);transition:background .2s}
 .ibtn:hover{background:var(--card-2)}
@@ -83,7 +83,20 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .go svg{width:26px;height:26px}
 .go-sub{display:block;margin-top:10px;color:var(--muted);font-size:13px}
 .disc{color:var(--muted);font-size:12px;text-align:center;margin:30px auto 0;max-width:60ch;line-height:1.5}
-.sd{display:block;margin:22px auto 0;height:54px;background:#fff;padding:8px 14px;border-radius:14px;box-sizing:content-box;opacity:.95}
+.sd{display:block;margin:0 auto 6px;height:72px;background:#fff;padding:10px 16px;border-radius:18px;box-sizing:content-box}
+@media(max-width:560px){.sd{height:56px}}
+.inst-big{display:flex;align-items:center;gap:14px;width:100%;margin-top:14px;padding:16px 18px;border-radius:22px;background:var(--card);border:1.5px solid rgba(108,172,228,.45);text-align:left;transition:background .2s}
+.inst-big:hover{background:var(--card-2)}
+.inst-big svg{width:30px;height:30px;color:var(--sky);flex:none}
+.inst-big b{display:block;font-size:17px}.inst-big small{color:var(--muted);font-size:13px}
+.ibtn.inst{color:var(--sky);border-color:rgba(108,172,228,.45)}
+.steps{list-style:none;padding:0;margin:4px 0 8px;display:grid;gap:8px}
+.steps li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15.5px;line-height:1.4}
+.steps li span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--sky);color:#001041;font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps .shr{width:20px;height:20px;vertical-align:-4px;color:var(--sky)}
+.qr{display:block;width:220px;height:220px;margin:6px auto 8px;border-radius:16px;background:#fff;padding:8px}
+.arrow{text-align:center;font-size:34px;color:var(--sky);animation:nudge 1.4s ease-in-out infinite}
+@keyframes nudge{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
 .resume{margin:0 0 16px;padding:14px 16px;border-radius:var(--r);background:rgba(242,183,60,.12);border:1px solid rgba(242,183,60,.4);display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;font-size:14px}
 .resume button{padding:10px 14px;border-radius:12px;background:var(--warn);color:#1b1400;font-weight:700;white-space:nowrap}
 
@@ -227,10 +240,11 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 </head>
 <body>
 <header class="top">
-  <img class="logo" src="assets/logo-fac.webp" alt="FAC · Federación Argentina de Cardiología">
+  <img class="logo" src="assets/logo-salud-digital.png" alt="FAC · Secretaría de Salud Digital">
   <div class="ttl">Timer de paro<small id="modeTag">SVCA · AHA 2025</small></div>
   <div class="sp"></div>
   <div class="clock" id="topClock" hidden><small id="clockLbl">En paro</small><span id="totalT">00:00</span></div>
+  <button class="ibtn inst" data-install hidden title="Instalar en el celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span class="lbl">Instalar</span></button>
   <button class="ibtn" id="bSound" aria-pressed="true" title="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="snd" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span class="lbl">Sonido</span></button>
   <button class="ibtn" id="bLog" title="Registro" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Registro</span><span class="badge" id="logN" hidden>0</span></button>
 </header>
@@ -349,7 +363,8 @@ function render(force){
 function startHTML(){
   const saved=S.t0&&S.phase!=='start';
   return `<section class="screen hero">
-    <h1 class="fx">Estás a cargo.<br>Vamos paso a paso.</h1>
+    <img class="sd fx" src="assets/logo-salud-digital.png" alt="FAC · Secretaría de Salud Digital">
+    <h1 class="fx" style="animation-delay:.04s">Estás a cargo.<br>Vamos paso a paso.</h1>
     <p class="fx" style="animation-delay:.08s">Marcá el inicio de la RCP. La pantalla te va a ir mostrando solo lo que importa en cada momento del ciclo.</p>
     <div class="seg fx" style="animation-delay:.16s">
       <button data-mode="adult" class="${ped()?'':'on'}"><b>Adulto</b><span>SVCA</span></button>
@@ -362,8 +377,8 @@ function startHTML(){
     </div>
     <button class="go fx" id="bStart" style="animation-delay:.24s"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Iniciar RCP</button>
     <span class="go-sub fx" style="animation-delay:.3s">Arranca el reloj del paro y el primer ciclo de 2 minutos</span>
+    <button class="inst-big fx" data-install hidden style="animation-delay:.36s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span><b>Instalar en el celular</b><small>Queda como app y funciona sin conexión</small></span></button>
     <p class="disc fx" style="animation-delay:.4s">Herramienta de apoyo para el registro y la coordinación del paro, basada en las guías AHA 2025 de SVCA y PALS. No reemplaza el juicio clínico ni los protocolos de tu institución. Los datos quedan solo en este dispositivo.</p>
-    <img class="sd fx" style="animation-delay:.5s" src="assets/logo-salud-digital.png" alt="FAC · Secretaría de Salud Digital">
   </section>`;
 }
 
@@ -684,7 +699,7 @@ function hcText(){
   return L.join('\n');
 }
 async function copyHC(){const t=hcText();try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en la historia clínica.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Copiado.')}}
-function printSum(){$('#print').innerHTML=`<img src="assets/logo-fac.webp" alt=""><h1>Registro de paro cardiorrespiratorio</h1><p class="m">${esc(hcText().split('\n').slice(1,5).join(' · '))}</p><table>${S.events.map(e=>`<tr><td>${hhmm(e.t)}</td><td>+${mmss(e.t-S.t0)}</td><td>${esc(e.txt)}</td></tr>`).join('')}</table><p class="m" style="margin-top:12pt">Timer de paro · Secretaría de Salud Digital, FAC. Herramienta de apoyo; no reemplaza el juicio clínico.</p>`;window.print()}
+function printSum(){$('#print').innerHTML=`<img src="assets/logo-salud-digital.png" alt=""><h1>Registro de paro cardiorrespiratorio</h1><p class="m">${esc(hcText().split('\n').slice(1,5).join(' · '))}</p><table>${S.events.map(e=>`<tr><td>${hhmm(e.t)}</td><td>+${mmss(e.t-S.t0)}</td><td>${esc(e.txt)}</td></tr>`).join('')}</table><p class="m" style="margin-top:12pt">Timer de paro · Secretaría de Salud Digital, FAC. Herramienta de apoyo; no reemplaza el juicio clínico.</p>`;window.print()}
 
 /* ---------------- Bucle principal ---------------- */
 setInterval(()=>{if(active()){update();metro()}},250);
@@ -693,21 +708,58 @@ setInterval(()=>{if(active()){update();metro()}},250);
 if(active()){prepRung=checkRung=S.cycleN;toast('Se retomó el paro en curso.')}
 render(true);
 
-/* ---------------- PWA: instalación ---------------- */
-let bip=null;
-window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(installOpen)installDlg()});
-let installOpen=false;
-function installDlg(){
-  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-  installOpen=true;
-  layer.innerHTML=`<div class="scrim"></div><div class="dlg"><h3>Instalar en este dispositivo</h3>${ios?'<p>Tocá <b>Compartir</b> (cuadrado con flecha ↑) y elegí <b>Agregar a inicio</b>.</p>':bip?'<p>Queda como una app más, abre en pantalla completa y funciona sin conexión.</p>':'<p>Abrí el menú del navegador (⋮) y elegí <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.</p>'}
-    <div class="g2" style="margin-top:16px"><button class="btn soft ghost" id="iNo">Ahora no</button>${bip?'<button class="btn pri soft" id="iYes">Instalar</button>':'<button class="btn soft" id="iOk">Entendido</button>'}</div></div>`;
-  const close=()=>{installOpen=false;closeSheet()};
-  layer.querySelector('.scrim').onclick=close;$('#iNo').onclick=close;if($('#iOk'))$('#iOk').onclick=close;
-  if($('#iYes'))$('#iYes').onclick=async()=>{const ev=bip;bip=null;close();ev.prompt();try{await ev.userChoice}catch(e){}};
+/* ---------------- PWA: instalación directa ---------------- */
+const APP_URL='https://pablosarm.github.io/timer-paro-fac/';
+const UA=navigator.userAgent||'';
+const ANDROID=/Android/.test(UA);
+const IOS=!ANDROID&&(/iPad|iPhone|iPod/.test(UA)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1));
+const MOBILE=IOS||ANDROID||matchMedia('(pointer:coarse)').matches;
+const IN_FRAME=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let bip=null,installOpen=false;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;showInstall();if(installOpen)installSheet()});
+window.addEventListener('appinstalled',()=>{bip=null;closeSheet();showInstall();toast('Listo: la app quedó instalada.')});
+function showInstall(){const hide=standalone();document.querySelectorAll('[data-install]').forEach(b=>b.hidden=hide)}
+/* Un toque: si el navegador lo permite, abre directamente el instalador del sistema */
+async function install(){
+  audio();
+  if(IN_FRAME){window.open(APP_URL+'?instalar=1','_blank','noopener');return}
+  if(bip&&MOBILE){const ev=bip;bip=null;try{ev.prompt();const r=await ev.userChoice;if(r&&r.outcome==='accepted')toast('Instalando…')}catch(e){installSheet()}return}
+  installSheet();
 }
-try{const q=new URLSearchParams(location.search);const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
-  if(q.has('instalar')){q.delete('instalar');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);if(!standalone&&window.self===window.top&&!active())setTimeout(installDlg,600)}}catch(e){}
+function installSheet(){
+  installOpen=true;
+  let body;
+  if(IOS){
+    const ipad=!/iPhone|iPod/.test(UA);
+    const safari=/Safari/.test(UA)&&!/CriOS|FxiOS|EdgiOS/.test(UA);
+    body=`<h3>Instalar en tu ${ipad?'iPad':'iPhone'}</h3><p class="hint">En iPhone y iPad, Apple solo permite instalar desde el menú Compartir. Son tres toques:</p>
+      <ol class="steps"><li><span>1</span>Tocá <b>Compartir</b> <svg class="shr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4"/><path d="M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg> ${ipad?'arriba a la derecha':'en la barra de abajo'}.</li>
+      <li><span>2</span>Deslizá y elegí <b>Agregar a inicio</b>.</li><li><span>3</span>Tocá <b>Agregar</b>.</li></ol>
+      ${safari?'':'<p class="hint">Si no ves la opción, abrí este enlace en <b>Safari</b>.</p>'}
+      ${ipad?'':'<div class="arrow" aria-hidden="true">↓</div>'}`;
+  } else if(!MOBILE){
+    body=`<h3>Instalar en el celular</h3><p class="hint">Escaneá el código con la cámara del celular: se abre la app con el botón para instalarla.</p>
+      <img class="qr" src="assets/qr-instalar.svg" alt="Código QR para instalar el Timer de paro">
+      <p class="hint" style="text-align:center;word-break:break-all">${APP_URL}</p>
+      ${bip?'<button class="btn soft" id="iPc">Instalar también en esta computadora</button>':''}`;
+  } else if(bip){
+    body=`<h3>Instalar la app</h3><p class="hint">Queda en la pantalla de inicio, abre en pantalla completa y funciona sin conexión.</p><button class="btn pri" id="iYes" style="width:100%">Instalar</button>`;
+  } else {
+    body=`<h3>Instalar la app</h3><p class="hint">Tu navegador no ofreció la instalación automática. Hacelo desde el menú:</p>
+      <ol class="steps"><li><span>1</span>Tocá el menú <b>⋮</b> arriba a la derecha.</li><li><span>2</span>Elegí <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.</li></ol>
+      <p class="hint">Si no aparece, abrí el enlace en <b>Chrome</b>.</p>`;
+  }
+  sheet(body+`<div class="row"><span></span><button class="btn soft ghost" data-close>Cerrar</button></div>`,sh=>{
+    const go=async()=>{const ev=bip;bip=null;closeSheet();try{ev.prompt();await ev.userChoice}catch(e){}};
+    if($('#iYes',sh))$('#iYes',sh).onclick=go;if($('#iPc',sh))$('#iPc',sh).onclick=go;
+  });
+}
+const _close=closeSheet;closeSheet=function(){installOpen=false;_close()};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-install]');if(b)install()});
+showInstall();
+try{const q=new URLSearchParams(location.search);
+  if(q.has('instalar')){q.delete('instalar');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);if(!standalone()&&!IN_FRAME&&!active())setTimeout(installSheet,700)}}catch(e){}
 try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
 })();
 </script>
