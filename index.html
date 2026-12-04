@@ -1,0 +1,715 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Timer de paro · FAC</title>
+<meta name="description" content="Timer y registro de paro cardiorrespiratorio (SVCA / PALS, AHA 2025). Secretaría de Salud Digital · Federación Argentina de Cardiología.">
+<meta name="theme-color" content="#001041">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Paro FAC">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<style>
+:root{
+  --navy:#001c71; --navy-2:#1e5b8d; --sky:#6cace4; --red:#e83c3b; --gold:#ba954f;
+  --bg:#000d33; --bg-2:#04174a; --card:rgba(255,255,255,.06); --card-2:rgba(255,255,255,.1);
+  --line:rgba(255,255,255,.12); --ink:#eef3fb; --muted:#9fb0cc; --soft:#c9d6ea;
+  --ok:#3fcf98; --warn:#f2b73c; --bad:#ff6b6a;
+  --r:22px; --font:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
+  --ease:cubic-bezier(.22,.8,.26,1);
+  --fade:.55s;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font-family:var(--font);color:var(--ink);background:radial-gradient(120% 80% at 50% -10%,#0a2a7a 0%,var(--bg-2) 38%,var(--bg) 100%) fixed;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+input{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* ---------- Animación base: todo entra con calma ---------- */
+.fx{animation:fadeUp var(--fade) var(--ease) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.swap{transition:opacity .35s var(--ease),transform .35s var(--ease)}
+.swap.out{opacity:0;transform:translateY(-6px)}
+
+/* ---------- Barra superior ---------- */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(0,13,51,.72);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
+.top .logo{height:30px;background:#fff;padding:5px 9px;border-radius:10px;box-sizing:content-box;flex:none}
+.top .ttl{font-weight:700;letter-spacing:-.01em;font-size:15px;line-height:1.1}
+.top .ttl small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.top .sp{flex:1}
+.top .ttl{white-space:nowrap}
+@media(max-width:560px){.top{gap:8px;padding-left:12px;padding-right:12px}.top .logo{height:20px;padding:5px 7px;border-radius:8px}.top .ttl{font-size:13px}.top .ttl small{font-size:10px}.clock{font-size:14px;padding:0}}
+@media(max-width:380px){.top .ttl{display:none}}
+.ibtn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--soft);transition:background .2s}
+.ibtn:hover{background:var(--card-2)}
+.ibtn svg{width:19px;height:19px}
+.ibtn .badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--sky);color:#001041;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ibtn.on{color:#001041;background:var(--sky);border-color:var(--sky)}
+.ibtn .lbl{display:none}
+@media(min-width:760px){.ibtn .lbl{display:inline}}
+.clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;color:var(--soft);padding:0 6px;white-space:nowrap}
+.clock small{display:block;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+
+/* ---------- Pantallas ---------- */
+main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-inset-bottom))}
+.screen{animation:fadeIn .6s var(--ease) both}
+
+/* ---------- Inicio ---------- */
+.hero{max-width:620px;margin:4vh auto 0;text-align:center}
+.hero h1{font-size:clamp(30px,6vw,46px);letter-spacing:-.025em;line-height:1.05;margin:16px 0 10px}
+.hero p{color:var(--muted);margin:0 auto 26px;max-width:46ch;line-height:1.5}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
+.seg button{padding:18px 14px;border-radius:var(--r);background:var(--card);border:1.5px solid var(--line);text-align:left;transition:all .25s var(--ease)}
+.seg button b{display:block;font-size:19px}
+.seg button span{color:var(--muted);font-size:13px}
+.seg button.on{border-color:var(--sky);background:rgba(108,172,228,.14);box-shadow:0 0 0 4px rgba(108,172,228,.12)}
+.weight{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px;padding:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
+.weight label{color:var(--soft);font-size:15px}
+.weight input{width:92px;text-align:center;font-size:24px;font-weight:700;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.2)}
+.weight input:focus{outline:none;border-color:var(--sky)}
+.weight .ages{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}
+.weight .ages button{padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--soft)}
+.weight small{width:100%;color:var(--muted);font-size:12px}
+.go{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:22px;border-radius:26px;background:var(--red);color:#fff;font-size:22px;font-weight:800;letter-spacing:.01em;box-shadow:0 10px 40px rgba(232,60,59,.35);transition:transform .15s}
+.go:active{transform:scale(.98)}
+.go svg{width:26px;height:26px}
+.go-sub{display:block;margin-top:10px;color:var(--muted);font-size:13px}
+.disc{color:var(--muted);font-size:12px;text-align:center;margin:30px auto 0;max-width:60ch;line-height:1.5}
+.sd{display:block;margin:22px auto 0;height:54px;background:#fff;padding:8px 14px;border-radius:14px;box-sizing:content-box;opacity:.95}
+.resume{margin:0 0 16px;padding:14px 16px;border-radius:var(--r);background:rgba(242,183,60,.12);border:1px solid rgba(242,183,60,.4);display:flex;gap:10px;align-items:center;justify-content:space-between;text-align:left;font-size:14px}
+.resume button{padding:10px 14px;border-radius:12px;background:var(--warn);color:#1b1400;font-weight:700;white-space:nowrap}
+
+/* ---------- Paro en curso ---------- */
+.run{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"dial" "col" "extra";gap:16px}
+@media(min-width:900px){.run{grid-template-columns:minmax(0,440px) minmax(0,1fr);grid-template-areas:"dial col" "extra col";grid-template-rows:auto 1fr;align-items:start;gap:18px 26px}}
+.dial{grid-area:dial}.col{grid-area:col}.extra{grid-area:extra;display:flex;flex-direction:column;align-items:center}
+.dial{position:relative;display:flex;flex-direction:column;align-items:center}
+.ring{position:relative;width:min(64vw,300px);aspect-ratio:1}
+@media(min-width:900px){.ring{width:100%;max-width:420px}}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+.ring .trk{stroke:rgba(255,255,255,.08)}
+.ring .prg{stroke:var(--sky);stroke-linecap:round;transition:stroke .8s var(--ease)}
+.ring.prep .prg{stroke:var(--warn)}
+.ring.pause .prg{stroke:var(--muted)}
+.ring.rosc .prg{stroke:var(--ok)}
+.ring .glow{position:absolute;inset:9%;border-radius:50%;background:radial-gradient(circle,rgba(108,172,228,.16),transparent 70%);opacity:0;transition:opacity .6s}
+.ring.beat .glow{animation:beat var(--beat,545ms) ease-out infinite;opacity:1}
+@keyframes beat{0%{transform:scale(.94);opacity:.95}60%{transform:scale(1.02);opacity:.25}100%{transform:scale(.94);opacity:.95}}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .ph{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.ring .big{font-size:clamp(54px,15vw,104px);font-weight:800;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0}
+.ring .sub{font-size:15px;color:var(--soft)}
+.ring.pause .big{color:var(--soft)}
+.ring.pause.long .big{color:var(--warn)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;width:100%;max-width:440px}
+.stat{padding:10px 8px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:center}
+.stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.stat span{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+.quiet{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+
+.col{display:flex;flex-direction:column;gap:14px;min-width:0}
+/* Tarjeta "Ahora" */
+.now{padding:20px 22px;border-radius:var(--r);background:linear-gradient(160deg,rgba(108,172,228,.16),rgba(108,172,228,.05));border:1px solid rgba(108,172,228,.3);min-height:120px}
+.now.warn{background:linear-gradient(160deg,rgba(242,183,60,.18),rgba(242,183,60,.05));border-color:rgba(242,183,60,.45)}
+.now.alert{background:linear-gradient(160deg,rgba(232,60,59,.22),rgba(232,60,59,.06));border-color:rgba(232,60,59,.5)}
+.now.ok{background:linear-gradient(160deg,rgba(63,207,152,.18),rgba(63,207,152,.05));border-color:rgba(63,207,152,.45)}
+.now .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--sky)}
+.now.warn .k{color:var(--warn)} .now.alert .k{color:#ff9b9a} .now.ok .k{color:var(--ok)}
+.now h2{margin:6px 0 6px;font-size:clamp(22px,3.4vw,28px);letter-spacing:-.015em;line-height:1.15}
+.now p{margin:0;color:var(--soft);line-height:1.5;font-size:16px}
+.now p+p{margin-top:6px}
+
+/* Tip suave */
+.tip{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--soft);font-size:14.5px;line-height:1.45;min-height:54px}
+.tip i{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(108,172,228,.16);color:var(--sky);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:13px}
+
+/* Acciones */
+.acts{display:grid;gap:10px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;padding:18px 16px;border-radius:20px;font-weight:700;font-size:18px;background:var(--card-2);border:1px solid var(--line);transition:transform .12s,background .25s,box-shadow .25s;text-align:center;line-height:1.2}
+.btn:active{transform:scale(.98)}
+.btn small{display:block;font-weight:500;font-size:13px;color:inherit;opacity:.78;margin-top:3px}
+.btn .t{display:block}
+.btn.pri{background:var(--sky);color:#001041;border-color:var(--sky)}
+.btn.red{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 8px 30px rgba(232,60,59,.35)}
+.btn.ok{background:var(--ok);color:#002a1b;border-color:var(--ok)}
+.btn.ghost{background:transparent}
+.btn.soft{font-size:16px;padding:14px}
+.btn.glow{animation:softglow 2.4s ease-in-out infinite}
+@keyframes softglow{0%,100%{box-shadow:0 0 0 0 rgba(108,172,228,.0)}50%{box-shadow:0 0 0 8px rgba(108,172,228,.18)}}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rh{padding:20px 12px;min-height:92px;flex-direction:column;gap:2px}
+.rh.sh{border-color:rgba(232,60,59,.55);background:rgba(232,60,59,.14)}
+.rh.ns{border-color:rgba(108,172,228,.45);background:rgba(108,172,228,.1)}
+.rh.ro{border-color:rgba(63,207,152,.55);background:rgba(63,207,152,.12);grid-column:1/-1;min-height:70px}
+
+/* Medicación */
+.meds{display:grid;gap:10px}
+.med{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:left;width:100%;transition:all .3s var(--ease)}
+.med .mi{position:relative;flex:none;width:46px;height:46px}
+.med .mi svg{width:46px;height:46px;transform:rotate(-90deg)}
+.med .mi .c1{stroke:rgba(255,255,255,.1)}
+.med .mi .c2{stroke:var(--sky);stroke-linecap:round;transition:stroke-dashoffset .5s linear,stroke .4s}
+.med .mi em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800;color:var(--soft)}
+.med .mt{flex:1;min-width:0}
+.med .mt b{display:block;font-size:17px}
+.med .mt span{display:block;color:var(--muted);font-size:13.5px;margin-top:1px}
+.med .go2{flex:none;padding:10px 14px;border-radius:12px;background:var(--card-2);font-weight:700;font-size:14px;color:var(--soft)}
+.med.due{border-color:rgba(108,172,228,.6);background:rgba(108,172,228,.12)}
+.med.due .go2{background:var(--sky);color:#001041}
+.med.late{border-color:rgba(242,183,60,.6);background:rgba(242,183,60,.1)}
+.med.late .mi .c2{stroke:var(--warn)}
+.med.late .go2{background:var(--warn);color:#1b1400}
+.med.wait .go2{opacity:.6}
+
+/* Hoja inferior (registro, H y T, más acciones) */
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(0,5,20,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fadeIn .3s both}
+.sheet{position:fixed;z-index:51;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#0a1a4d;border-top-left-radius:26px;border-top-right-radius:26px;border:1px solid var(--line);padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:sheetUp .42s var(--ease) both;max-width:720px;margin:0 auto}
+@keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
+.sheet h3{margin:0 0 4px;font-size:21px}
+.sheet .hint{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+.sheet .row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:flex;gap:12px;align-items:baseline;padding:11px 2px;border-bottom:1px solid var(--line);animation:fadeUp .35s var(--ease) both}
+.list .tm{font-variant-numeric:tabular-nums;font-weight:700;color:var(--sky);min-width:56px}
+.list .rel{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12.5px;min-width:52px}
+.list .ev{flex:1}
+.list .x{color:var(--muted);padding:4px 8px;border-radius:8px}
+.list .x:hover{background:var(--card-2);color:var(--bad)}
+.ht{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ht label{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:14px;cursor:pointer;line-height:1.3}
+.ht label small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.ht input{width:20px;height:20px;accent-color:var(--sky);flex:none;margin-top:1px}
+.ht h4{grid-column:1/-1;margin:8px 0 0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.more .btn{font-size:15px;padding:14px 10px}
+.field{display:flex;gap:8px;margin-top:10px}
+.field input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:rgba(0,0,0,.25);font-size:16px}
+.field input:focus{outline:none;border-color:var(--sky)}
+
+/* Toast con deshacer */
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:12px 14px 12px 18px;border-radius:16px;background:#f4f7fb;color:#0a1a4d;font-size:15px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:toastIn .35s var(--ease) both;max-width:92vw;width:max-content}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
+.toast button{padding:8px 12px;border-radius:10px;background:#0a1a4d;color:#fff;font-weight:700;font-size:14px}
+
+/* Post-ROSC y final */
+.check{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
+.check li{padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15px;line-height:1.4}
+.check li b{color:var(--ok)}
+.sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
+
+/* Overlay de instalación */
+.dlg{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);background:#0a1a4d;border:1px solid var(--line);border-radius:24px;padding:22px;animation:fadeIn .3s both}
+.dlg h3{margin:0 0 8px}
+.dlg p{color:var(--soft);line-height:1.5;margin:6px 0}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* ---------- Impresión del resumen ---------- */
+#print{display:none}
+@media print{
+  body{background:#fff;color:#000}
+  .top,main,.toast,.sheet,.scrim{display:none!important}
+  #print{display:block;font:12pt/1.45 var(--font);color:#000;padding:10mm}
+  #print h1{font-size:18pt;margin:0 0 4pt} #print .m{color:#444;margin:0 0 10pt}
+  #print table{width:100%;border-collapse:collapse} #print td{padding:3pt 6pt;border-bottom:1px solid #ddd;vertical-align:top}
+  #print img{height:34pt;margin-bottom:8pt}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="assets/logo-fac.webp" alt="FAC · Federación Argentina de Cardiología">
+  <div class="ttl">Timer de paro<small id="modeTag">SVCA · AHA 2025</small></div>
+  <div class="sp"></div>
+  <div class="clock" id="topClock" hidden><small id="clockLbl">En paro</small><span id="totalT">00:00</span></div>
+  <button class="ibtn" id="bSound" aria-pressed="true" title="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="snd" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span class="lbl">Sonido</span></button>
+  <button class="ibtn" id="bLog" title="Registro" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Registro</span><span class="badge" id="logN" hidden>0</span></button>
+</header>
+
+<main id="app"></main>
+<div id="layer"></div>
+<div id="print"></div>
+
+<script>
+(function(){
+'use strict';
+/* =====================================================================
+   Timer de paro · FAC — Secretaría de Salud Digital
+   Basado en las guías AHA 2025 de SVCA (adulto) y PALS (pediátrico).
+   Herramienta de apoyo: no reemplaza el juicio clínico ni los protocolos locales.
+   ===================================================================== */
+const $=(s,r=document)=>r.querySelector(s);
+const app=$('#app'), layer=$('#layer');
+const KEY='fac-paro-v1';
+const CYCLE=120000, PREP=105000, PAUSE_WARN=10000;
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const mmss=ms=>{ms=Math.max(0,ms);const s=Math.floor(ms/1000);return pad(Math.floor(s/60))+':'+pad(s%60)};
+const cd=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return Math.floor(s/60)+':'+pad(s%60)};
+const hhmm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds())};
+const fmt=(n,d=1)=>Number(n).toLocaleString('es-AR',{maximumFractionDigits:d});
+const now=()=>Date.now();
+
+/* ---------------- Estado ---------------- */
+let S=load()||fresh();
+function fresh(){return{v:1,mode:'adult',weight:null,phase:'start',t0:null,cycleT:null,cycleN:0,pauseT:null,pauseMs:0,
+  rhythm:null,shockable:null,shocks:0,epi:[],amio:[],lido:[],airway:false,access:false,events:[],ht:{},outcome:null,endT:null,
+  sound:true,metro:false,seenNonShock:false,roscT:null}}
+function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+const ped=()=>S.mode==='ped', W=()=>S.weight||0;
+
+/* ---------------- Registro de eventos ---------------- */
+let lastUndo=null;
+function log(txt,kind,extra){const e={id:Math.random().toString(36).slice(2,9),t:now(),txt,kind:kind||'',...(extra||{})};S.events.push(e);save();badge();return e}
+function badge(){const n=S.events.length;$('#logN').textContent=n;$('#logN').hidden=!n}
+/* Cada acción guarda una "instantánea" para poder deshacer con un toque */
+function act(label,fn){const snap=JSON.stringify(S);fn();save();lastUndo=snap;toast(label,true);render()}
+function undo(){if(!lastUndo)return;S=JSON.parse(lastUndo);lastUndo=null;save();closeToast();render(true)}
+
+/* ---------------- Sonido y vibración ---------------- */
+let AC=null;
+function audio(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}catch(e){}}
+function tone(f,d,v,when){if(!S.sound||!AC)return;const t=AC.currentTime+(when||0),o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v||.18,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d+.05)}
+const chime={prep(){tone(660,.5,.14);tone(880,.7,.12,.18)},check(){tone(880,.5,.18);tone(660,.5,.16,.22);tone(880,.8,.16,.44)},soft(){tone(740,.35,.1)},tick(){tone(1000,.05,.09)}};
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+
+/* ---------------- Mantener la pantalla encendida ---------------- */
+let lock=null;
+async function wake(on){try{if(on&&'wakeLock' in navigator&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}else if(!on&&lock){await lock.release();lock=null}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(active())wake(true)});
+const active=()=>['cpr','check','shock','rosc'].includes(S.phase);
+
+/* ---------------- Reglas clínicas (AHA 2025) ---------------- */
+function energy(){ // energía de la próxima descarga
+  if(!ped())return{txt:'Bifásico 120–200 J',det:'según fabricante; las siguientes, igual o mayor energía',j:null};
+  const n=S.shocks, per=n===0?2:4, w=W();
+  if(!w)return{txt:(n===0?'2 J/kg':'4 J/kg'),det:n===0?'1.ª descarga':'siguientes ≥ 4 J/kg (máx. 10 J/kg o dosis de adulto)',j:null};
+  const j=Math.round(per*w);return{txt:j+' J',det:per+' J/kg'+(n?' · podés escalar hasta 10 J/kg':''),j};
+}
+function epiDose(){if(!ped())return{mg:'1 mg',det:'1 mg IV/IO · 1 mg/10 mL'};const w=W();if(!w)return{mg:'0,01 mg/kg',det:'cargá el peso'};const mg=Math.min(.01*w,1);return{mg:fmt(mg,2)+' mg',det:fmt(mg*10,1)+' mL de 0,1 mg/mL · 0,01 mg/kg'}}
+function amioDose(){const n=S.amio.length;if(!ped())return n===0?{mg:'300 mg',det:'1.ª dosis, bolo IV/IO'}:{mg:'150 mg',det:'2.ª dosis'};const w=W();if(!w)return{mg:'5 mg/kg',det:'máx. 300 mg · hasta 3 dosis'};return{mg:Math.round(Math.min(5*w,300))+' mg',det:'5 mg/kg · dosis '+(n+1)+' de 3'}}
+function lidoDose(){const n=S.lido.length,w=W();if(ped())return{mg:w?Math.round(w)+' mg':'1 mg/kg',det:'carga 1 mg/kg'};if(n===0)return{mg:w?Math.round(w)+'–'+Math.round(w*1.5)+' mg':'1–1,5 mg/kg',det:'carga'};return{mg:w?Math.round(w*.5)+'–'+Math.round(w*.75)+' mg':'0,5–0,75 mg/kg',det:'máx. acumulado 3 mg/kg'}}
+
+function epiState(){
+  const t=now(),last=S.epi[S.epi.length-1];
+  if(!last){
+    if(S.seenNonShock)return{st:'due',txt:'Darla lo antes posible',p:1};
+    if(S.shocks>=2)return{st:'due',txt:'Indicada después de la 2.ª descarga',p:1};
+    if(S.shockable)return{st:'wait',txt:'Después de la 2.ª descarga',p:0};
+    return null;
+  }
+  const el=t-last;
+  if(el<180000)return{st:'wait',txt:'Próxima en '+cd(180000-el),p:el/180000,last:el};
+  if(el<300000)return{st:'due',txt:'Disponible · hace '+mmss(el),p:1,last:el};
+  return{st:'late',txt:'Pasaron '+mmss(el)+' (cada 3–5 min)',p:1,last:el};
+}
+function antiState(){
+  const n=S.amio.length+S.lido.length;
+  if(!S.shockable)return null;
+  const maxA=ped()?3:2;
+  if(S.shocks>=3&&n===0)return{st:'due',txt:'FV/TVSP refractaria tras 3 descargas'};
+  if(!ped()&&S.amio.length===1&&S.shocks>=5)return{st:'due',txt:'Si persiste, 2.ª dosis'};
+  if(ped()&&S.amio.length>0&&S.amio.length<maxA&&S.shocks>=3+2*S.amio.length)return{st:'due',txt:'Si persiste FV/TVSP'};
+  if(n===0&&S.shockable)return{st:'wait',txt:'Si persiste tras la 3.ª descarga'};
+  return null;
+}
+
+/* ---------------- Consejos según el momento del ciclo ---------------- */
+const TIPS={
+  adult:['Compresiones de 5–6 cm a 100–120/min, dejando que el tórax se reexpanda por completo.','Sin vía aérea avanzada: 30 compresiones y 2 ventilaciones, cada una de 1 segundo.','Rotá al compresor cada 2 minutos, en el chequeo de ritmo.','Si hay capnografía: un ETCO₂ menor de 10 mmHg sugiere mejorar la calidad de la RCP.','Pensá en causas reversibles: las H y las T.','Acceso IV o IO sin interrumpir las compresiones.','Evitá la hiperventilación: ventilaciones suaves, que solo eleven el tórax.'],
+  ped:['Compresiones de al menos un tercio del diámetro del tórax (≈4 cm lactantes, ≈5 cm niños) a 100–120/min.','Con dos reanimadores: 15 compresiones y 2 ventilaciones.','La causa más frecuente en niños es respiratoria: priorizá la oxigenación y la ventilación.','Rotá al compresor cada 2 minutos, en el chequeo de ritmo.','Pensá en causas reversibles: hipoxia, hipovolemia, acidosis, potasio, temperatura.','Acceso IO si la vía IV no se logra rápido.']
+};
+function airwayTip(){return S.airway?(ped()?'Vía aérea avanzada: 1 ventilación cada 2–3 s, con compresiones continuas.':'Vía aérea avanzada: 1 ventilación cada 6 s, con compresiones continuas.'):null}
+
+/* ---------------- Render ---------------- */
+let lastNowKey='',lastTipKey='',rafOn=false;
+function render(force){
+  if(force){lastNowKey='';lastTipKey=''}
+  $('#modeTag').textContent=ped()?'PALS · AHA 2025':'SVCA · AHA 2025';
+  $('#topClock').hidden=!S.t0||S.phase==='start'||S.phase==='ended';
+  $('#bLog').hidden=!S.events.length;badge();
+  $('#bSound').classList.toggle('on',S.sound);
+  const view=S.phase==='start'?'start':S.phase==='ended'?'end':'run';
+  if(app.dataset.view!==view||force){app.dataset.view=view;app.innerHTML=view==='start'?startHTML():view==='end'?endHTML():runHTML();bind(view)}
+  if(view==='run')update(true);
+  wake(active());
+}
+
+/* ---- Inicio ---- */
+function startHTML(){
+  const saved=S.t0&&S.phase!=='start';
+  return `<section class="screen hero">
+    <h1 class="fx">Estás a cargo.<br>Vamos paso a paso.</h1>
+    <p class="fx" style="animation-delay:.08s">Marcá el inicio de la RCP. La pantalla te va a ir mostrando solo lo que importa en cada momento del ciclo.</p>
+    <div class="seg fx" style="animation-delay:.16s">
+      <button data-mode="adult" class="${ped()?'':'on'}"><b>Adulto</b><span>SVCA</span></button>
+      <button data-mode="ped" class="${ped()?'on':''}"><b>Pediátrico</b><span>PALS · dosis por peso</span></button>
+    </div>
+    <div class="weight fx" id="wbox" ${ped()?'':'hidden'}>
+      <label for="w">Peso</label><input id="w" inputmode="decimal" placeholder="kg" value="${S.weight||''}"><label>kg</label>
+      <div class="ages">${[['RN',3.5],['6 m',7.5],['1 a',10],['3 a',14],['5 a',18],['8 a',25],['10 a',32]].map(a=>`<button data-w="${a[1]}">${a[0]} · ${a[1]} kg</button>`).join('')}</div>
+      <small>Estimación por edad. Si podés, usá una cinta por talla.</small>
+    </div>
+    <button class="go fx" id="bStart" style="animation-delay:.24s"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Iniciar RCP</button>
+    <span class="go-sub fx" style="animation-delay:.3s">Arranca el reloj del paro y el primer ciclo de 2 minutos</span>
+    <p class="disc fx" style="animation-delay:.4s">Herramienta de apoyo para el registro y la coordinación del paro, basada en las guías AHA 2025 de SVCA y PALS. No reemplaza el juicio clínico ni los protocolos de tu institución. Los datos quedan solo en este dispositivo.</p>
+    <img class="sd fx" style="animation-delay:.5s" src="assets/logo-salud-digital.png" alt="FAC · Secretaría de Salud Digital">
+  </section>`;
+}
+
+/* ---- Paro en curso ---- */
+function runHTML(){
+  return `<section class="screen run">
+    <div class="dial">
+      <div class="ring" id="ring">
+        <div class="glow"></div>
+        <svg viewBox="0 0 200 200"><circle class="trk" cx="100" cy="100" r="90" fill="none" stroke-width="10"/><circle class="prg" id="arc" cx="100" cy="100" r="90" fill="none" stroke-width="10" stroke-dasharray="565.49" stroke-dashoffset="565.49"/></svg>
+        <div class="mid"><div class="ph" id="ph">Compresiones</div><div class="big" id="big">2:00</div><div class="sub" id="sub">Ciclo 1</div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="now swap" id="now"></div>
+      <div id="acts" class="acts swap"></div>
+      <div class="meds" id="meds"></div>
+      <div class="tip swap" id="tip"><i>i</i><span></span></div>
+    </div>
+    <div class="extra">
+      <div class="stats">
+        <div class="stat"><b id="sShock">0</b><span>Descargas</span></div>
+        <div class="stat"><b id="sEpi">0</b><span>Adrenalina</span></div>
+        <div class="stat"><b id="sCCF">—</b><span>Fracción RCP</span></div>
+      </div>
+      <div class="quiet">
+        <button class="ibtn" id="bMetro" title="Metrónomo 110/min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/></svg><span>Metrónomo</span></button>
+        <button class="ibtn" id="bHT"><span>H y T</span></button>
+        <button class="ibtn" id="bMore"><span>Más acciones</span></button>
+      </div>
+    </div>
+  </section>`;
+}
+
+/* ---- Fin ---- */
+function endHTML(){
+  const ev=S.events,dur=(S.endT||now())-S.t0;
+  return `<section class="screen" style="max-width:760px;margin:0 auto">
+    <div class="now ${S.outcome==='rosc'?'ok':''} fx"><div class="k">Paro finalizado</div><h2>${S.outcome==='rosc'?'ROSC sostenido':'Cese de esfuerzos'}</h2><p>Duración total ${mmss(dur)} · inicio ${hhmm(S.t0)}</p></div>
+    <div class="sum fx" style="animation-delay:.08s">
+      <div class="stat"><b>${S.shocks}</b><span>Descargas</span></div>
+      <div class="stat"><b>${S.epi.length}</b><span>Adrenalina</span></div>
+      <div class="stat"><b>${S.amio.length+S.lido.length}</b><span>Antiarrítmicos</span></div>
+      <div class="stat"><b>${ccf()}</b><span>Fracción RCP</span></div>
+    </div>
+    <div class="acts g2 fx" style="animation-delay:.16s">
+      <button class="btn pri" id="bCopy">Copiar para la HC</button>
+      <button class="btn" id="bPrint">Imprimir / PDF</button>
+    </div>
+    <h3 class="fx" style="margin:26px 0 6px;animation-delay:.22s">Registro</h3>
+    <ul class="list fx" style="animation-delay:.26s">${ev.map(e=>`<li><span class="tm">${hhmm(e.t)}</span><span class="rel">+${mmss(e.t-S.t0)}</span><span class="ev">${esc(e.txt)}</span></li>`).join('')}</ul>
+    <div class="acts" style="margin-top:22px"><button class="btn ghost" id="bNew">Nuevo paro</button></div>
+  </section>`;
+}
+
+/* ---------------- Eventos de interfaz ---------------- */
+function bind(view){
+  if(view==='start'){
+    app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;save();app.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));$('#wbox').hidden=!ped();$('#modeTag').textContent=ped()?'PALS · AHA 2025':'SVCA · AHA 2025'});
+    const wi=$('#w');wi.oninput=()=>{const v=parseFloat(wi.value.replace(',','.'));S.weight=v>0&&v<200?v:null;save()};
+    app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wi.value=String(b.dataset.w).replace('.',',');wi.oninput()});
+    $('#bStart').onclick=start;
+  } else if(view==='run'){
+    $('#bMetro').onclick=()=>{S.metro=!S.metro;save();audio();update(true)};
+    $('#bHT').onclick=sheetHT;$('#bMore').onclick=sheetMore;
+  } else if(view==='end'){
+    $('#bCopy').onclick=copyHC;$('#bPrint').onclick=printSum;$('#bNew').onclick=newCase;
+  }
+}
+$('#bSound').onclick=()=>{S.sound=!S.sound;save();audio();if(S.sound)chime.soft();render()};
+$('#bLog').onclick=sheetLog;
+
+function start(){
+  audio();
+  if(ped()&&!S.weight){const wi=$('#w');wi.focus();toast('Cargá el peso (o tocá una edad) para calcular dosis. Podés seguir sin peso.');if(!start.warned){start.warned=1;return}}
+  const t=now();S.phase='cpr';S.t0=t;S.cycleT=t;S.cycleN=1;S.events=[];
+  log('Inicio de RCP'+(ped()?' (pediátrico'+(S.weight?', '+fmt(S.weight)+' kg':'')+')':' (adulto)'),'start');
+  chime.soft();buzz(30);render(true);
+}
+
+/* ---- Transiciones del algoritmo ---- */
+function toCheck(){act('Pausa para chequeo de ritmo',()=>{S.phase='check';S.pauseT=now();log('Pausa: chequeo de ritmo','pause')})}
+function setRhythm(r){
+  const t=now(),names={fv:'FV',tv:'TV sin pulso',aesp:'AESP',asis:'Asistolia'};
+  act('Ritmo: '+names[r],()=>{
+    S.rhythm=r;S.shockable=(r==='fv'||r==='tv');
+    log('Ritmo: '+names[r],'rhythm');
+    if(S.shockable){S.phase='shock'}else{S.seenNonShock=true;resume('Reanudación de RCP')}
+  });
+}
+function shock(){const e=energy();act('Descarga registrada',()=>{S.shocks++;log('Descarga #'+S.shocks+(e.j?' · '+e.j+' J':ped()?'':' · bifásico'),'shock');resume('Reanudación de RCP tras descarga')});buzz([40,60,40])}
+function resume(txt){const t=now();if(S.pauseT){S.pauseMs+=t-S.pauseT;S.pauseT=null}S.phase='cpr';S.cycleT=t;S.cycleN++;log(txt+' · ciclo '+S.cycleN,'cpr')}
+function rosc(){act('ROSC registrado',()=>{if(S.pauseT){S.pauseMs+=now()-S.pauseT;S.pauseT=null}S.phase='rosc';S.roscT=now();log('ROSC: retorno de la circulación espontánea','rosc')});chime.soft()}
+function rearrest(){act('Nuevo paro: RCP',()=>{if(S.roscT){S.offMs=(S.offMs||0)+(now()-S.roscT);S.roscT=null}S.phase='cpr';S.cycleT=now();S.cycleN++;S.rhythm=null;S.shockable=null;log('Pérdida de pulso: se reinicia RCP · ciclo '+S.cycleN,'cpr')})}
+function giveEpi(){const d=epiDose();act('Adrenalina registrada',()=>{S.epi.push(now());log('Adrenalina '+d.mg+' (dosis '+S.epi.length+')','drug')});buzz(25)}
+function giveAmio(){const d=amioDose();act('Amiodarona registrada',()=>{S.amio.push(now());log('Amiodarona '+d.mg+' (dosis '+S.amio.length+')','drug')})}
+function giveLido(){const d=lidoDose();act('Lidocaína registrada',()=>{S.lido.push(now());log('Lidocaína '+d.mg+' (dosis '+S.lido.length+')','drug')})}
+function finish(outcome){act('Paro finalizado',()=>{if(S.pauseT){S.pauseMs+=now()-S.pauseT;S.pauseT=null}S.outcome=outcome;S.endT=now();S.phase='ended';log(outcome==='rosc'?'Fin: ROSC sostenido':'Fin: cese de esfuerzos de reanimación','end')});closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
+function newCase(){if(S.phase!=='ended'&&S.phase!=='start'&&!confirm('¿Descartar el paro en curso y empezar uno nuevo?'))return;const keep={mode:S.mode,sound:S.sound};S=Object.assign(fresh(),keep);save();lastUndo=null;closeSheet();render(true)}
+
+/* ---------------- Actualización en vivo (4 veces por segundo) ---------------- */
+let prevSec=-1,prepRung=0,checkRung=0;
+function update(full){
+  if(app.dataset.view!=='run')return;
+  const t=now(),el=t-S.t0;
+  const ring=$('#ring'),arc=$('#arc'),big=$('#big'),ph=$('#ph'),sub=$('#sub');
+  $('#totalT').textContent=mmss(el);$('#clockLbl').textContent=S.phase==='rosc'?'Desde inicio':'En paro';ring.classList.toggle('rosc',S.phase==='rosc');
+
+  const C=565.49;
+  ring.classList.toggle('beat',S.metro&&S.phase==='cpr');
+  $('#bMetro').classList.toggle('on',S.metro);
+  let nowK,nowH,cls='',actsH=null,actsK;
+
+  if(S.phase==='cpr'){
+    const ce=t-S.cycleT,left=CYCLE-ce;
+    arc.style.strokeDashoffset=C*(1-Math.min(1,ce/CYCLE));
+    ring.classList.toggle('prep',ce>=PREP);ring.classList.remove('pause','long');
+    ph.textContent='Compresiones';big.textContent=left>0?cd(left):'+'+cd(-left);sub.textContent='Ciclo '+S.cycleN;
+    // sonidos de aviso, una sola vez por ciclo
+    if(ce>=PREP&&prepRung!==S.cycleN){prepRung=S.cycleN;chime.prep();buzz(60)}
+    if(ce>=CYCLE&&checkRung!==S.cycleN){checkRung=S.cycleN;chime.check();buzz([80,80,80])}
+    if(ce>=CYCLE){nowK='check-due';cls='warn';nowH=card('Chequeo de ritmo','Ahora: pausa breve para ver el ritmo','Menos de 10 segundos sin compresiones. Cambiá de compresor.')}
+    else if(ce>=PREP){nowK='prep'+S.shockable;cls='warn';nowH=card('Preparate','Chequeo de ritmo en '+Math.ceil(left/1000)+' s','Cargá el desfibrilador mientras se sigue comprimiendo. El próximo compresor, listo.')}
+    else nowK=cprCard();
+    if(nowK&&typeof nowK==='object'){nowH=nowK.h;cls=nowK.cls||'';nowK=nowK.k}
+    // en el último tramo, cuenta regresiva en vivo dentro de la tarjeta
+    if(nowK.startsWith('prep')){nowK+='|'+Math.ceil(left/1000)}
+    actsK='cpr'+(ce>=PREP?'p':'')+S.shocks;
+    actsH=`<button class="btn ${ce>=PREP?'pri glow':'soft'}" data-a="check"><span class="t">Chequear ritmo<small>Inicia el conteo de la pausa</small></span></button>`;
+  }
+  else if(S.phase==='check'||S.phase==='shock'){
+    const pe=t-S.pauseT;
+    arc.style.strokeDashoffset=C*(1-Math.min(1,pe/PAUSE_WARN));
+    ring.classList.remove('prep');ring.classList.add('pause');ring.classList.toggle('long',pe>PAUSE_WARN);
+    ph.textContent='Sin compresiones';big.textContent=Math.floor(pe/1000)+' s';sub.textContent=pe>PAUSE_WARN?'Reanudá ya las compresiones':'Objetivo: menos de 10 s';
+    if(S.phase==='check'){
+      nowK='check'+(pe>PAUSE_WARN);cls=pe>PAUSE_WARN?'alert':'';
+      nowH=card('Chequeo de ritmo','¿Qué ritmo ves?','Mirá el monitor y, si corresponde, el pulso. Elegí una opción.');
+      actsK='check';
+      actsH=`<div class="g2">
+        <button class="btn rh sh" data-r="fv"><span class="t">FV<small>Fibrilación ventricular</small></span></button>
+        <button class="btn rh sh" data-r="tv"><span class="t">TVSP<small>TV sin pulso</small></span></button>
+        <button class="btn rh ns" data-r="aesp"><span class="t">AESP<small>Actividad eléctrica sin pulso</small></span></button>
+        <button class="btn rh ns" data-r="asis"><span class="t">Asistolia<small>No desfibrilable</small></span></button>
+        <button class="btn rh ro" data-a="rosc"><span class="t">Pulso presente · ROSC</span></button></div>
+        <button class="btn ghost soft" data-a="resume">Reanudar RCP sin registrar ritmo</button>`;
+    } else {
+      const e=energy();
+      nowK='shock'+S.shocks+(pe>PAUSE_WARN);cls='alert';
+      nowH=card('Ritmo desfibrilable','Descargá: '+e.txt,'Todos alejados, oxígeno fuera. '+e.det+'. Después de la descarga, compresiones de inmediato.');
+      actsK='shock'+S.shocks;
+      actsH=`<button class="btn red" data-a="shock" style="padding:24px"><span class="t">Descarga administrada<small>${esc(e.txt)} · reanuda la RCP</small></span></button>
+        <button class="btn ghost soft" data-a="resume">Reanudar RCP sin descargar</button>`;
+    }
+  }
+  else if(S.phase==='rosc'){
+    const re=t-S.roscT;
+    arc.style.strokeDashoffset=0;ring.classList.remove('prep','pause','long');
+    ph.textContent='ROSC hace';big.textContent=mmss(re);sub.textContent='Vigilá el pulso';
+    nowK='rosc';cls='ok';
+    nowH=card('Circulación espontánea','Cuidados post-paro','')+`<ul class="check">${(ped()?[
+      'SpO₂ <b>94–99 %</b>; evitá la hipoxemia y la hiperoxia.','PaCO₂ <b>35–45 mmHg</b>, normocapnia.','PAS y PAM <b>por encima del percentil 10</b> para la edad.','ECG, glucemia y control de temperatura; evitá la fiebre.']:[
+      'SpO₂ <b>92–98 %</b>; evitá la hipoxemia y la hiperoxia.','PaCO₂ <b>35–45 mmHg</b>; no hiperventilar.','PAS <b>≥ 90 mmHg</b> y PAM <b>≥ 65 mmHg</b>.','<b>ECG de 12 derivaciones</b>: si hay IAMCEST, a hemodinamia.','Control de temperatura; evitá la fiebre.']).map(x=>'<li>'+x+'</li>').join('')}</ul>`;
+    actsK='rosc';
+    actsH=`<button class="btn" data-a="rearrest"><span class="t">Se perdió el pulso<small>Reinicia la RCP</small></span></button>
+      <button class="btn ok" data-a="end-rosc"><span class="t">Finalizar: ROSC sostenido</span></button>`;
+  }
+  // stats
+  $('#sShock').textContent=S.shocks;$('#sEpi').textContent=S.epi.length;$('#sCCF').textContent=ccf();
+  // tarjeta "Ahora" con fundido solo cuando cambia
+  swap($('#now'),nowK,nowH,c=>{c.className='now swap '+cls});
+  swap($('#acts'),actsK,actsH,null,bindActs);
+  meds();
+  tip();
+}
+function card(k,h,p){return `<div class="k">${esc(k)}</div><h2>${esc(h)}</h2>${p?'<p>'+esc(p)+'</p>':''}`}
+function cprCard(){
+  const ce=now()-S.cycleT;
+  if(S.cycleN===1&&S.shocks===0&&S.rhythm===null){
+    if(ce<20000)return{k:'c0',h:card('Primer paso','Compresiones de calidad',ped()?'Fuerte y rápido: 100–120/min. Oxigená y ventilá.':'Fuerte y rápido: 100–120/min, 5–6 cm. Oxígeno y monitor/desfibrilador.')};
+    return{k:'c1',h:card('Mientras se comprime','Colocá el monitor/desfibrilador','En cuanto esté colocado, podés chequear el ritmo sin esperar los 2 minutos.')};
+  }
+  if(S.shockable){
+    const a=antiState(),e=epiState();
+    if(e&&e.st!=='wait'&&a&&a.st==='due')return{k:'sh-both',h:card('Ritmo desfibrilable','RCP 2 min · adrenalina y antiarrítmico','Adrenalina '+epiDose().mg+' y amiodarona '+amioDose().mg+' (o lidocaína '+lidoDose().mg+'). Seguimos comprimiendo.')};
+    if(e&&e.st!=='wait')return{k:'sh-epi',h:card('Ritmo desfibrilable','RCP 2 min · adrenalina',ped()?'Adrenalina '+epiDose().mg+' cada 3–5 min. Seguimos comprimiendo.':'Adrenalina 1 mg cada 3–5 min. Seguimos comprimiendo.')};
+    if(a&&a.st==='due')return{k:'sh-anti',h:card('Ritmo desfibrilable','RCP 2 min · antiarrítmico','Amiodarona '+amioDose().mg+' o lidocaína '+lidoDose().mg+'.')};
+    return{k:'sh',h:card('Ritmo desfibrilable','RCP 2 minutos','Compresiones continuas hasta el próximo chequeo de ritmo.')};
+  }
+  if(S.rhythm){const e=epiState();
+    return{k:'ns'+(e&&e.st),h:card('Ritmo no desfibrilable','RCP 2 min'+(e&&e.st!=='wait'?' · adrenalina ya':''),e&&e.st!=='wait'?'Adrenalina '+epiDose().mg+' IV/IO lo antes posible y luego cada 3–5 min.':'Seguimos comprimiendo. Buscá causas reversibles (H y T).')}}
+  return{k:'c2',h:card('Compresiones','RCP 2 minutos','Seguimos comprimiendo hasta el chequeo de ritmo.')};
+}
+function bindActs(el){el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>setRhythm(b.dataset.r));
+  el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>({check:toCheck,shock,rosc,rearrest,resume:()=>act('RCP reanudada',()=>resume('Reanudación de RCP')),'end-rosc':()=>finish('rosc')})[b.dataset.a]())}
+
+/* Fundido suave: sale el contenido viejo, entra el nuevo */
+function swap(el,key,html,pre,after){
+  if(el.dataset.k===String(key))return;
+  const first=!el.dataset.k;el.dataset.k=key;
+  const sameGroup=first?false:String(key).split('|')[0]===String(el.dataset.prev||'').split('|')[0];
+  el.dataset.prev=key;
+  const apply=()=>{if(pre)pre(el);el.innerHTML=html||'';el.hidden=!html;if(after)after(el);el.classList.remove('out')};
+  if(first||sameGroup){apply();return}
+  el.classList.add('out');setTimeout(apply,260);
+}
+
+/* Medicación: solo aparece cuando es relevante */
+function meds(){
+  const box=$('#meds'),items=[];
+  if(S.phase==='cpr'||S.phase==='check'||S.phase==='shock'){
+    const e=epiState();
+    if(e)items.push({id:'epi',st:e.st,name:'Adrenalina '+epiDose().mg,txt:e.txt,p:e.p,lbl:'Dada',fn:giveEpi});
+    const a=antiState();
+    if(a&&a.st==='due'){const d=amioDose(),l=lidoDose();
+      items.push({id:'amio',st:'due',name:'Amiodarona '+d.mg,txt:a.txt+' · '+d.det,p:1,lbl:'Dada',fn:giveAmio});
+      if(!S.amio.length)items.push({id:'lido',st:'wait',name:'Lidocaína '+l.mg,txt:'Alternativa a la amiodarona',p:0,lbl:'Dada',fn:giveLido});
+    } else if(a&&a.st==='wait')items.push({id:'anti',st:'wait',name:'Antiarrítmico',txt:a.txt,p:Math.min(1,S.shocks/3),info:true});
+  }
+  const key=items.map(i=>i.id+i.st).join(',');
+  if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=items.map((i,n)=>`<div class="med ${i.st} fx" style="animation-delay:${n*.08}s" data-m="${i.id}">
+      <div class="mi"><svg viewBox="0 0 46 46"><circle class="c1" cx="23" cy="23" r="19" fill="none" stroke-width="4"/><circle class="c2" cx="23" cy="23" r="19" fill="none" stroke-width="4" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg><em></em></div>
+      <div class="mt"><b>${esc(i.name)}</b><span></span></div>${i.info?'':`<button class="go2">${i.lbl}</button>`}</div>`).join('');
+    items.forEach(i=>{const b=box.querySelector(`[data-m="${i.id}"] .go2`);if(b)b.onclick=i.fn});
+  }
+  items.forEach(i=>{const m=box.querySelector(`[data-m="${i.id}"]`);if(!m)return;
+    m.querySelector('.mt span').textContent=i.txt;m.querySelector('.c2').style.strokeDashoffset=119.4*(1-i.p);
+    m.querySelector('em').textContent=i.id==='epi'?S.epi.length+'×':i.id==='amio'?S.amio.length+'×':i.id==='lido'?S.lido.length+'×':S.shocks+'/3'});
+}
+
+/* Consejo rotativo: cambia cada 12 s con fundido, nunca durante la pausa */
+function tip(){
+  const el=$('#tip');if(!el)return;
+  if(S.phase!=='cpr'){swap(el,'none','');return}
+  const ce=now()-S.cycleT;
+  if(ce>=PREP){swap(el,'none','');return}
+  const list=(airwayTip()?[airwayTip()]:[]).concat(TIPS[ped()?'ped':'adult']);
+  const i=Math.floor((now()-S.t0)/12000)%list.length;
+  swap(el,'tip'+i+list.length,`<i>i</i><span>${esc(list[i])}</span>`);
+}
+function ccf(){if(!S.t0)return'—';const end=S.endT||now(),tot=end-S.t0-(S.offMs||0)-(S.roscT?end-S.roscT:0);if(tot<20000)return'—';const p=S.pauseMs+(S.pauseT?now()-S.pauseT:0);return Math.round(100*(1-p/tot))+' %'}
+
+/* ---------------- Metrónomo 110/min ---------------- */
+let metroNext=0;
+function metro(){if(!S.metro||S.phase!=='cpr'||!S.sound||!AC)return;const t=AC.currentTime;if(metroNext<t)metroNext=t+.05;while(metroNext<t+.2){tone(1000,.04,.08,metroNext-t);metroNext+=60/110}}
+
+/* ---------------- Hojas inferiores ---------------- */
+function sheet(html,onOpen){layer.innerHTML=`<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
+  layer.querySelector('.scrim').onclick=closeSheet;layer.querySelectorAll('[data-close]').forEach(b=>b.onclick=closeSheet);if(onOpen)onOpen(layer.querySelector('.sheet'))}
+function closeSheet(){layer.innerHTML=''}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+
+function sheetLog(){
+  const draw=()=>S.events.slice().reverse().map(e=>`<li><span class="tm">${hhmm(e.t)}</span><span class="rel">+${mmss(e.t-S.t0)}</span><span class="ev">${esc(e.txt)}</span>${S.phase!=='ended'?`<button class="x" data-del="${e.id}" title="Borrar">✕</button>`:''}</li>`).join('');
+  sheet(`<h3>Registro</h3><p class="hint">Hora real · tiempo desde el inicio. Lo más reciente arriba.</p>
+    <div class="field"><input id="note" placeholder="Nota con hora (ej.: intubación, ETCO₂ 18)…" maxlength="160"><button class="btn pri soft" id="addNote">Agregar</button></div>
+    <ul class="list" id="lst" style="margin-top:10px">${draw()}</ul>
+    <div class="row"><button class="btn soft" id="cp">Copiar para la HC</button><button class="btn soft ghost" data-close>Cerrar</button></div>`,sh=>{
+      const add=()=>{const v=$('#note',sh).value.trim();if(!v)return;log('Nota: '+v,'note');$('#note',sh).value='';$('#lst',sh).innerHTML=draw();bindDel()};
+      $('#addNote',sh).onclick=add;$('#note',sh).onkeydown=e=>{if(e.key==='Enter')add()};$('#cp',sh).onclick=copyHC;
+      function bindDel(){sh.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;act('Evento borrado',()=>{S.events=S.events.filter(e=>e.id!==id)});$('#lst',sh).innerHTML=draw();bindDel()})}
+      bindDel();
+    });
+}
+const HT=[['h','Hipovolemia','Volumen'],['h','Hipoxia','Oxigenación y vía aérea'],['h','Hidrogeniones (acidosis)','Ventilación; bicarbonato si corresponde'],['h','Hipo/hiperpotasemia','Calcio, bicarbonato, insulina-glucosa'],['h','Hipotermia','Recalentamiento'],
+  ['t','Neumotórax a tensión','Descompresión'],['t','Taponamiento cardíaco','Pericardiocentesis'],['t','Tóxicos','Antídoto específico'],['t','Trombosis pulmonar','Considerar trombolíticos'],['t','Trombosis coronaria','Reperfusión']];
+function sheetHT(){
+  sheet(`<h3>Causas reversibles</h3><p class="hint">Marcá lo que ya se evaluó o se trató. Queda en el registro.</p>
+    <div class="ht"><h4>H</h4>${HT.filter(x=>x[0]==='h').map(htItem).join('')}<h4>T</h4>${HT.filter(x=>x[0]==='t').map(htItem).join('')}</div>
+    <div class="row"><span></span><button class="btn soft" data-close>Listo</button></div>`,sh=>{
+      sh.querySelectorAll('input').forEach(i=>i.onchange=()=>{S.ht[i.value]=i.checked;log((i.checked?'Evaluado/tratado: ':'Desmarcado: ')+i.value,'ht');save()})});
+}
+const htItem=x=>`<label><input type="checkbox" value="${esc(x[1])}" ${S.ht[x[1]]?'checked':''}><span>${esc(x[1])}<small>${esc(x[2])}</small></span></label>`;
+function sheetMore(){
+  const opt=[
+    ['air',S.airway?'Vía aérea avanzada ✓':'Vía aérea avanzada','Tubo o supraglótico'],
+    ['iv',S.access?'Acceso IV/IO ✓':'Acceso IV/IO','Registra la hora'],
+    ['epi','Adrenalina '+epiDose().mg,'Registrar dosis'],
+    ['amio','Amiodarona '+amioDose().mg,'Registrar dosis'],
+    ['lido','Lidocaína '+lidoDose().mg,'Registrar dosis'],
+    ['shock','Descarga','Registrar fuera del ciclo'],
+    ['etco','ETCO₂','Registrar valor'],
+    ['rosc','ROSC','Pulso presente']
+  ];
+  sheet(`<h3>Más acciones</h3><p class="hint">Todo queda registrado con la hora. Si te equivocás, tocá Deshacer.</p>
+    <div class="more">${opt.map(o=>`<button class="btn" data-o="${o[0]}"><span class="t">${esc(o[1])}<small>${esc(o[2])}</small></span></button>`).join('')}</div>
+    <div class="field" id="etcoF" hidden><input id="etcoV" inputmode="numeric" placeholder="ETCO₂ en mmHg"><button class="btn pri soft" id="etcoOk">Guardar</button></div>
+    <h3 style="margin-top:22px">Terminar</h3>
+    <div class="more" style="margin-top:8px"><button class="btn ok soft" data-o="end-rosc">ROSC sostenido</button><button class="btn soft" data-o="end-stop">Cese de esfuerzos</button></div>
+    <div class="row"><button class="btn soft ghost" data-o="new">Descartar y empezar de nuevo</button><button class="btn soft" data-close>Cerrar</button></div>`,sh=>{
+      sh.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
+        const o=b.dataset.o;
+        if(o==='etco'){$('#etcoF',sh).hidden=false;$('#etcoV',sh).focus();return}
+        closeSheet();
+        ({air:()=>act(S.airway?'Vía aérea: quitada':'Vía aérea avanzada registrada',()=>{S.airway=!S.airway;log(S.airway?'Vía aérea avanzada colocada':'Vía aérea avanzada: retirada','air')}),
+          iv:()=>act('Acceso registrado',()=>{S.access=true;log('Acceso vascular IV/IO','iv')}),
+          epi:giveEpi,amio:giveAmio,lido:giveLido,
+          shock:()=>act('Descarga registrada',()=>{S.shocks++;log('Descarga #'+S.shocks,'shock')}),
+          rosc:rosc,'end-rosc':()=>finish('rosc'),'end-stop':()=>{if(confirm('¿Registrar el cese de los esfuerzos de reanimación?'))finish('stop')},new:newCase})[o]();
+      });
+      $('#etcoOk',sh).onclick=()=>{const v=parseInt($('#etcoV',sh).value,10);if(!(v>=0&&v<150))return;closeSheet();act('ETCO₂ registrado',()=>log('ETCO₂ '+v+' mmHg'+(v<10?' (bajo: mejorar calidad de RCP)':''),'etco'))};
+    });
+}
+
+/* ---------------- Toast con deshacer ---------------- */
+let toastT;
+function toast(msg,canUndo){clearTimeout(toastT);let el=$('#toast');if(el)el.remove();el=document.createElement('div');el.className='toast';el.id='toast';el.innerHTML=`<span>${esc(msg)}</span>${canUndo?'<button>Deshacer</button>':''}`;document.body.appendChild(el);if(canUndo)el.querySelector('button').onclick=undo;toastT=setTimeout(closeToast,canUndo?6000:3500)}
+function closeToast(){const el=$('#toast');if(el)el.remove()}
+
+/* ---------------- Exportar ---------------- */
+function hcText(){
+  const L=[];L.push('REGISTRO DE PARO CARDIORRESPIRATORIO — '+(ped()?'PALS':'SVCA')+' (AHA 2025)');
+  L.push('Fecha: '+new Date(S.t0).toLocaleDateString('es-AR')+' · Inicio RCP: '+hhmm(S.t0)+(ped()&&S.weight?' · Peso: '+fmt(S.weight)+' kg':''));
+  if(S.endT)L.push('Duración: '+mmss(S.endT-S.t0)+' · Resultado: '+(S.outcome==='rosc'?'ROSC sostenido':'cese de esfuerzos'));
+  L.push('Descargas: '+S.shocks+' · Adrenalina: '+S.epi.length+' dosis · Amiodarona: '+S.amio.length+' · Lidocaína: '+S.lido.length+' · Fracción de compresión estimada: '+ccf());
+  const ht=Object.keys(S.ht).filter(k=>S.ht[k]);if(ht.length)L.push('Causas reversibles evaluadas: '+ht.join(', '));
+  L.push('');S.events.forEach(e=>L.push(hhmm(e.t)+' (+'+mmss(e.t-S.t0)+') '+e.txt));
+  return L.join('\n');
+}
+async function copyHC(){const t=hcText();try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en la historia clínica.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Copiado.')}}
+function printSum(){$('#print').innerHTML=`<img src="assets/logo-fac.webp" alt=""><h1>Registro de paro cardiorrespiratorio</h1><p class="m">${esc(hcText().split('\n').slice(1,5).join(' · '))}</p><table>${S.events.map(e=>`<tr><td>${hhmm(e.t)}</td><td>+${mmss(e.t-S.t0)}</td><td>${esc(e.txt)}</td></tr>`).join('')}</table><p class="m" style="margin-top:12pt">Timer de paro · Secretaría de Salud Digital, FAC. Herramienta de apoyo; no reemplaza el juicio clínico.</p>`;window.print()}
+
+/* ---------------- Bucle principal ---------------- */
+setInterval(()=>{if(active()){update();metro()}},250);
+
+/* Si había un paro en curso (recarga o cierre accidental), se retoma solo */
+if(active()){prepRung=checkRung=S.cycleN;toast('Se retomó el paro en curso.')}
+render(true);
+
+/* ---------------- PWA: instalación ---------------- */
+let bip=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;if(installOpen)installDlg()});
+let installOpen=false;
+function installDlg(){
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  installOpen=true;
+  layer.innerHTML=`<div class="scrim"></div><div class="dlg"><h3>Instalar en este dispositivo</h3>${ios?'<p>Tocá <b>Compartir</b> (cuadrado con flecha ↑) y elegí <b>Agregar a inicio</b>.</p>':bip?'<p>Queda como una app más, abre en pantalla completa y funciona sin conexión.</p>':'<p>Abrí el menú del navegador (⋮) y elegí <b>Instalar aplicación</b> o <b>Agregar a la pantalla principal</b>.</p>'}
+    <div class="g2" style="margin-top:16px"><button class="btn soft ghost" id="iNo">Ahora no</button>${bip?'<button class="btn pri soft" id="iYes">Instalar</button>':'<button class="btn soft" id="iOk">Entendido</button>'}</div></div>`;
+  const close=()=>{installOpen=false;closeSheet()};
+  layer.querySelector('.scrim').onclick=close;$('#iNo').onclick=close;if($('#iOk'))$('#iOk').onclick=close;
+  if($('#iYes'))$('#iYes').onclick=async()=>{const ev=bip;bip=null;close();ev.prompt();try{await ev.userChoice}catch(e){}};
+}
+try{const q=new URLSearchParams(location.search);const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  if(q.has('instalar')){q.delete('instalar');history.replaceState(null,'',location.pathname+(q.toString()?'?'+q:'')+location.hash);if(!standalone&&window.self===window.top&&!active())setTimeout(installDlg,600)}}catch(e){}
+try{if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+})();
+</script>
+</body>
+</html>

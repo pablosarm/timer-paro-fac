@@ -1,0 +1,17 @@
+{
+  "name": "Timer de paro · FAC",
+  "short_name": "Paro FAC",
+  "description": "Timer y registro de paro cardiorrespiratorio (SVCA / PALS, AHA 2025). Secretaría de Salud Digital, Federación Argentina de Cardiología.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#000d33",
+  "theme_color": "#001041",
+  "lang": "es-AR",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
