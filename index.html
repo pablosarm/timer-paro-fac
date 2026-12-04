@@ -86,6 +86,17 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .hero{max-width:620px;margin:4vh auto 0;text-align:center}
 .hero h1{font-size:clamp(30px,6vw,46px);letter-spacing:-.025em;line-height:1.05;margin:16px 0 10px}
 .hero p{color:var(--muted);margin:0 auto 26px;max-width:46ch;line-height:1.5}
+.lvl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 6px}
+.lvl button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 10px 14px;border-radius:var(--r);background:var(--card);border:1.5px solid var(--line);transition:all .25s var(--ease)}
+.lvl button svg{width:30px;height:30px;color:var(--muted);transition:color .25s}
+.lvl button b{font-size:19px}
+.lvl button span{font-size:13px;color:var(--muted)}
+.lvl button.on{border-color:var(--sky);background:rgba(108,172,228,.14);box-shadow:0 0 0 4px rgba(108,172,228,.12)}
+.lvl button.on svg{color:var(--sky)}
+.seg[hidden]{display:none}
+.call{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.call a{text-decoration:none;color:var(--ink)}
+.call a.red{color:#fff}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 0 14px}
 .seg button{padding:18px 14px;border-radius:var(--r);background:var(--card);border:1.5px solid var(--line);text-align:left;transition:all .25s var(--ease)}
 .seg button b{display:block;font-size:19px}
@@ -317,12 +328,17 @@ const now=()=>Date.now();
 
 /* ---------------- Estado ---------------- */
 let S=load()||fresh();
+try{const lv=new URLSearchParams(location.search).get('nivel');const pref=localStorage.getItem('fac-paro-nivel');
+  if(S.phase==='start'||S.phase==='ended'){if(lv==='basico'||lv==='básico')S.level='basic';else if(lv==='avanzado')S.level='adv';else if(!S.level&&pref)S.level=pref}
+  if(!S.level)S.level='adv'}catch(e){S.level=S.level||'adv'}
 function fresh(){return{v:1,mode:'adult',weight:null,phase:'start',t0:null,cycleT:null,cycleN:0,pauseT:null,pauseMs:0,
   rhythm:null,shockable:null,shocks:0,epi:[],amio:[],lido:[],airway:false,access:false,events:[],ht:{},outcome:null,endT:null,
   sound:true,metro:false,seenNonShock:false,roscT:null}}
 function load(){try{return JSON.parse(localStorage.getItem(KEY))}catch(e){return null}}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const ped=()=>S.mode==='ped', W=()=>S.weight||0;
+const basic=()=>S.level==='basic';
+const modeTag=()=>basic()?'RCP básica · AHA 2025':ped()?'PALS · AHA 2025':'SVCA · AHA 2025';
 
 /* ---------------- Registro de eventos ---------------- */
 let lastUndo=null;
@@ -391,7 +407,7 @@ function airwayTip(){return S.airway?(ped()?'Vía aérea avanzada: 1 ventilació
 let lastNowKey='',lastTipKey='',rafOn=false;
 function render(force){
   if(force){lastNowKey='';lastTipKey=''}
-  $('#modeTag').textContent=ped()?'PALS · AHA 2025':'SVCA · AHA 2025';
+  $('#modeTag').textContent=modeTag();
   $('#topClock').hidden=!S.t0||S.phase==='start'||S.phase==='ended';
   $('#bLog').hidden=!S.events.length;badge();
   $('#bSound').classList.toggle('on',S.sound);
@@ -408,21 +424,27 @@ function startHTML(){
   const saved=S.t0&&S.phase!=='start';
   return `<section class="screen hero">
     <img class="sd fx" src="assets/logo-salud-digital.png" alt="FAC · Secretaría de Salud Digital">
-    <h1 class="fx" style="animation-delay:.04s">Estás a cargo.<br>Vamos paso a paso.</h1>
-    <p class="fx" style="animation-delay:.08s">Marcá el inicio de la RCP. La pantalla te va a ir mostrando solo lo que importa en cada momento del ciclo.</p>
-    <div class="seg fx" style="animation-delay:.16s">
+    <div class="lvl fx" style="animation-delay:.04s">
+      <button data-level="basic" class="${basic()?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><path d="M12 8v6M8 11h8M10 21l2-7 2 7"/></svg><b>Básico</b><span>En la vía pública</span></button>
+      <button data-level="adv" class="${basic()?'':'on'}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6M12 7v5M9.5 9.5h5"/></svg><b>Avanzado</b><span>En ámbito hospitalario</span></button>
+    </div>
+    ${basic()?`<h1 class="fx" style="animation-delay:.08s">Mantené la calma.<br>Te guiamos paso a paso.</h1>
+    <p class="fx" style="animation-delay:.12s">Usalo si una persona <b>no responde</b> y <b>no respira</b> o solo boquea. La pantalla te va a decir qué hacer en cada momento.</p>`
+    :`<h1 class="fx" style="animation-delay:.08s">Estás a cargo.<br>Vamos paso a paso.</h1>
+    <p class="fx" style="animation-delay:.12s">Marcá el inicio de la RCP. La pantalla te va a ir mostrando solo lo que importa en cada momento del ciclo.</p>`}
+    <div class="seg fx" style="animation-delay:.16s" ${basic()?'hidden':''}>
       <button data-mode="adult" class="${ped()?'':'on'}"><b>Adulto</b><span>SVCA</span></button>
       <button data-mode="ped" class="${ped()?'on':''}"><b>Pediátrico</b><span>PALS · dosis por peso</span></button>
     </div>
-    <div class="weight fx" id="wbox" ${ped()?'':'hidden'}>
+    <div class="weight fx" id="wbox" ${ped()&&!basic()?'':'hidden'}>
       <label for="w">Peso</label><input id="w" inputmode="decimal" placeholder="kg" value="${S.weight||''}"><label>kg</label>
       <div class="ages">${[['RN',3.5],['6 m',7.5],['1 a',10],['3 a',14],['5 a',18],['8 a',25],['10 a',32]].map(a=>`<button data-w="${a[1]}">${a[0]} · ${a[1]} kg</button>`).join('')}</div>
       <small>Estimación por edad. Si podés, usá una cinta por talla.</small>
     </div>
-    <button class="go fx" id="bStart" style="animation-delay:.24s"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>Iniciar RCP</button>
-    <span class="go-sub fx" style="animation-delay:.3s">Arranca el reloj del paro y el primer ciclo de 2 minutos</span>
+    <button class="go fx" id="bStart" style="animation-delay:.24s"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>${basic()?'Empezar RCP':'Iniciar RCP'}</button>
+    <span class="go-sub fx" style="animation-delay:.3s">${basic()?'Primero vas a pedir ayuda; después, compresiones con sonido guía':'Arranca el reloj del paro y el primer ciclo de 2 minutos'}</span>
     <button class="inst-big fx" data-install hidden style="animation-delay:.36s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span><b>Instalar en el celular</b><small>Queda como app y funciona sin conexión</small></span></button>
-    <p class="disc fx" style="animation-delay:.4s">Herramienta de apoyo para el registro y la coordinación del paro, basada en las guías AHA 2025 de SVCA y PALS. No reemplaza el juicio clínico ni los protocolos de tu institución. Los datos quedan solo en este dispositivo.</p>
+    <p class="disc fx" style="animation-delay:.4s">${basic()?'Guía para la reanimación por personas de la comunidad, basada en las recomendaciones AHA 2025. No reemplaza la llamada a emergencias ni la capacitación en RCP. Los datos quedan solo en este dispositivo.':'Herramienta de apoyo para el registro y la coordinación del paro, basada en las guías AHA 2025 de SVCA y PALS. No reemplaza el juicio clínico ni los protocolos de tu institución. Los datos quedan solo en este dispositivo.'}</p>
   </section>`;
 }
 
@@ -445,14 +467,14 @@ function runHTML(){
     </div>
     <div class="extra">
       <div class="stats">
-        <div class="stat"><b id="sShock">0</b><span>Descargas</span></div>
-        <div class="stat"><b id="sEpi">0</b><span>Adrenalina</span></div>
-        <div class="stat"><b id="sCCF">—</b><span>Fracción RCP</span></div>
+        <div class="stat"><b id="sShock">0</b><span>${basic()?'Descargas DEA':'Descargas'}</span></div>
+        <div class="stat"><b id="sEpi">0</b><span>${basic()?'Ciclos de 2 min':'Adrenalina'}</span></div>
+        <div class="stat"><b id="sCCF">—</b><span>${basic()?'Ayuda llamada':'Fracción RCP'}</span></div>
       </div>
       <div class="quiet">
         <button class="ibtn" id="bMetro" title="Metrónomo 110/min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/></svg><span>Metrónomo</span></button>
-        <button class="ibtn" id="bHT"><span>H y T</span></button>
-        <button class="ibtn" id="bMore"><span>Otros registros</span></button>
+        ${basic()?'':`<button class="ibtn" id="bHT"><span>H y T</span></button>
+        <button class="ibtn" id="bMore"><span>Otros registros</span></button>`}
         <button class="ibtn fin" id="bEnd"><span>Finalizar paro</span></button>
       </div>
     </div>
@@ -462,6 +484,20 @@ function runHTML(){
 /* ---- Fin ---- */
 function endHTML(){
   const ev=S.events,dur=(S.endT||now())-S.t0;
+  if(basic())return `<section class="screen" style="max-width:760px;margin:0 auto">
+    <div class="now ${S.outcome==='ems'?'ok':''} fx"><div class="k">Resumen para el equipo de emergencias</div><h2>${S.outcome==='ems'?'Llegó la ayuda':'RCP detenida'}</h2><p>Gracias por actuar. Mostrales esta pantalla o compartí el resumen.</p></div>
+    <div class="sum fx" style="animation-delay:.08s">
+      <div class="stat"><b>${hhmm(S.t0).slice(0,5)}</b><span>Inicio RCP</span></div>
+      <div class="stat"><b>${mmss(dur)}</b><span>Duración</span></div>
+      <div class="stat"><b>${S.calledT?'+'+mmss(S.calledT-S.t0):'—'}</b><span>Llamada</span></div>
+      <div class="stat"><b>${S.aedT?'+'+mmss(S.aedT-S.t0):'—'}</b><span>DEA</span></div>
+      <div class="stat"><b>${S.shocks}</b><span>Descargas DEA</span></div>
+    </div>
+    <div class="acts g2 fx" style="animation-delay:.16s"><button class="btn pri" id="bCopy">Compartir resumen</button><button class="btn" id="bPrint">Imprimir / PDF</button></div>
+    <h3 class="fx" style="margin:26px 0 6px;animation-delay:.22s">Lo que pasó</h3>
+    <ul class="list fx" style="animation-delay:.26s">${ev.map(e=>`<li><span class="tm">${hhmm(e.t)}</span><span class="rel">+${mmss(e.t-S.t0)}</span><span class="ev">${esc(e.txt)}</span></li>`).join('')}</ul>
+    <div class="acts" style="margin-top:22px"><button class="btn ghost" id="bNew">Empezar de nuevo</button></div>
+  </section>`;
   return `<section class="screen" style="max-width:760px;margin:0 auto">
     <div class="now ${S.outcome==='rosc'?'ok':''} fx"><div class="k">Paro finalizado</div><h2>${S.outcome==='rosc'?'ROSC sostenido':'Cese de esfuerzos'}</h2><p>Duración total ${mmss(dur)} · inicio ${hhmm(S.t0)}</p>${S.endNote?'<p>'+(S.outcome==='rosc'?'Destino: ':'Motivo: ')+esc(S.endNote)+'</p>':''}</div>
     <div class="sum fx" style="animation-delay:.08s">
@@ -483,13 +519,14 @@ function endHTML(){
 /* ---------------- Eventos de interfaz ---------------- */
 function bind(view){
   if(view==='start'){
-    app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;save();app.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));$('#wbox').hidden=!ped();$('#modeTag').textContent=ped()?'PALS · AHA 2025':'SVCA · AHA 2025'});
+    app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;save();app.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));$('#wbox').hidden=!ped();$('#modeTag').textContent=modeTag()});
     const wi=$('#w');wi.oninput=()=>{const v=parseFloat(wi.value.replace(',','.'));S.weight=v>0&&v<200?v:null;save()};
     app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wi.value=String(b.dataset.w).replace('.',',');wi.oninput()});
     $('#bStart').onclick=start;
+    app.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{if(S.level===b.dataset.level)return;S.level=b.dataset.level;save();try{localStorage.setItem('fac-paro-nivel',S.level)}catch(e){}render(true)});
   } else if(view==='run'){
     $('#bMetro').onclick=()=>{S.metro=!S.metro;save();audio();update(true)};
-    $('#bHT').onclick=sheetHT;$('#bMore').onclick=sheetMore;$('#bEnd').onclick=sheetEnd;
+    if($('#bHT'))$('#bHT').onclick=sheetHT;if($('#bMore'))$('#bMore').onclick=sheetMore;$('#bEnd').onclick=sheetEnd;
   } else if(view==='end'){
     $('#bCopy').onclick=copyHC;$('#bPrint').onclick=printSum;$('#bNew').onclick=newCase;
   }
@@ -514,9 +551,10 @@ applyTheme(themeNow());
 
 function start(){
   audio();
-  if(ped()&&!S.weight){const wi=$('#w');wi.focus();toast('Cargá el peso (o tocá una edad) para calcular dosis. Podés seguir sin peso.');if(!start.warned){start.warned=1;return}}
+  if(!basic()&&ped()&&!S.weight){const wi=$('#w');wi.focus();toast('Cargá el peso (o tocá una edad) para calcular dosis. Podés seguir sin peso.');if(!start.warned){start.warned=1;return}}
   const t=now();S.phase='cpr';S.t0=t;S.cycleT=t;S.cycleN=1;S.events=[];
-  log('Inicio de RCP'+(ped()?' (pediátrico'+(S.weight?', '+fmt(S.weight)+' kg':'')+')':' (adulto)'),'start');
+  if(basic()){S.metro=true;log('Inicio de RCP básica (comunidad)','start')}
+  else log('Inicio de RCP'+(ped()?' (pediátrico'+(S.weight?', '+fmt(S.weight)+' kg':'')+')':' (adulto)'),'start');
   chime.soft();buzz(30);render(true);
 }
 
@@ -537,8 +575,8 @@ function rearrest(){act('Nuevo paro: RCP',()=>{if(S.roscT){S.offMs=(S.offMs||0)+
 function giveEpi(){const d=epiDose();act('Adrenalina registrada',()=>{S.epi.push(now());log('Adrenalina '+d.mg+' (dosis '+S.epi.length+')','drug')});buzz(25)}
 function giveAmio(){const d=amioDose();act('Amiodarona registrada',()=>{S.amio.push(now());log('Amiodarona '+d.mg+' (dosis '+S.amio.length+')','drug')})}
 function giveLido(){const d=lidoDose();act('Lidocaína registrada',()=>{S.lido.push(now());log('Lidocaína '+d.mg+' (dosis '+S.lido.length+')','drug')})}
-function finish(outcome,note){act('Paro finalizado',()=>{if(S.pauseT){S.pauseMs+=now()-S.pauseT;S.pauseT=null}S.outcome=outcome;S.endT=now();S.phase='ended';S.endNote=note||'';log((outcome==='rosc'?'Fin: ROSC sostenido':'Fin: cese de esfuerzos de reanimación')+(note?' · '+(outcome==='rosc'?'destino: ':'motivo: ')+note:''),'end')});closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
-function newCase(sure){if(sure!==true&&S.phase!=='ended'&&S.phase!=='start'&&!confirm('¿Descartar el paro en curso y empezar uno nuevo?'))return;const keep={mode:S.mode,sound:S.sound};S=Object.assign(fresh(),keep);save();lastUndo=null;closeSheet();render(true)}
+function finish(outcome,note){act('Paro finalizado',()=>{if(S.pauseT){S.pauseMs+=now()-S.pauseT;S.pauseT=null}S.outcome=outcome;S.endT=now();S.phase='ended';S.endNote=note||'';log((outcome==='ems'?'Fin: llegó la ambulancia / equipo de salud':outcome==='rosc'?'Fin: ROSC sostenido':basic()?'Fin: se detuvo la RCP':'Fin: cese de esfuerzos de reanimación')+(note?' · '+(outcome==='rosc'?'destino: ':'motivo: ')+note:''),'end')});closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
+function newCase(sure){if(sure!==true&&S.phase!=='ended'&&S.phase!=='start'&&!confirm('¿Descartar el paro en curso y empezar uno nuevo?'))return;const keep={mode:S.mode,sound:S.sound,level:S.level};S=Object.assign(fresh(),keep);save();lastUndo=null;closeSheet();render(true)}
 
 /* ---------------- Actualización en vivo (4 veces por segundo) ---------------- */
 let prevSec=-1,prepRung=0,checkRung=0;
@@ -546,14 +584,15 @@ function update(full){
   if(app.dataset.view!=='run')return;
   const t=now(),el=t-S.t0;
   const ring=$('#ring'),arc=$('#arc'),big=$('#big'),ph=$('#ph'),sub=$('#sub');
-  $('#totalT').textContent=mmss(el);$('#clockLbl').textContent=S.phase==='rosc'?'Desde inicio':'En paro';ring.classList.toggle('rosc',S.phase==='rosc');
+  $('#totalT').textContent=mmss(el);$('#clockLbl').textContent=S.phase==='rosc'?'Desde inicio':basic()?'RCP':'En paro';ring.classList.toggle('rosc',S.phase==='rosc');
 
   const C=565.49;
   ring.classList.toggle('beat',S.metro&&S.phase==='cpr');
   $('#bMetro').classList.toggle('on',S.metro);
   let nowK,nowH,cls='',actsH=null,actsK;
 
-  if(S.phase==='cpr'){
+  if(basic()){const f=basicFrame(t,ring,arc,big,ph,sub,C);nowK=f.k;nowH=f.h;cls=f.cls||'';actsK=f.ak;actsH=f.ah}
+  else if(S.phase==='cpr'){
     const ce=t-S.cycleT,left=CYCLE-ce;
     arc.style.strokeDashoffset=C*(1-Math.min(1,ce/CYCLE));
     ring.classList.toggle('prep',ce>=PREP);ring.classList.remove('pause','long');
@@ -608,7 +647,9 @@ function update(full){
       <button class="btn ok" data-a="end-rosc"><span class="t">Finalizar: ROSC sostenido</span></button>`;
   }
   // stats
-  $('#sShock').textContent=S.shocks;$('#sEpi').textContent=S.epi.length;$('#sCCF').textContent=ccf();
+  $('#sShock').textContent=S.shocks;
+  if(basic()){$('#sEpi').textContent=S.cycleN;$('#sCCF').textContent=S.calledT?'+'+mmss(S.calledT-S.t0):'—'}
+  else{$('#sEpi').textContent=S.epi.length;$('#sCCF').textContent=ccf()}
   // tarjeta "Ahora" con fundido solo cuando cambia
   swap($('#now'),nowK,nowH,c=>{c.className='now swap '+cls});
   swap($('#acts'),actsK,actsH,null,bindActs);
@@ -635,7 +676,51 @@ function cprCard(){
   return{k:'c2',h:card('Compresiones','RCP 2 minutos','Seguimos comprimiendo hasta el chequeo de ritmo.')};
 }
 function bindActs(el){el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>setRhythm(b.dataset.r));
+  el.querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>basicAct(b.dataset.b));
   el.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>({check:toCheck,shock,rosc,rearrest,resume:()=>act('RCP reanudada',()=>resume('Reanudación de RCP')),'end-rosc':()=>sheetEnd('rosc')})[b.dataset.a]())}
+
+
+/* =====================================================================
+   Nivel básico: RCP por personas de la comunidad (vía pública)
+   ===================================================================== */
+const TIPS_BASIC=['Brazos estirados y manos entrelazadas en el centro del pecho.','Dejá que el pecho vuelva a subir del todo entre cada compresión.','Si no sabés o no querés dar ventilaciones, hacer solo compresiones está bien.','Seguí el ritmo del sonido: 100 a 120 compresiones por minuto.','No pares hasta que llegue la ayuda, la persona respire normalmente o el DEA te lo indique.','En niños, si sabés hacerlo: 30 compresiones y 2 ventilaciones.'];
+function basicFrame(t,ring,arc,big,ph,sub,C){
+  if(S.phase==='rosc'){
+    arc.style.strokeDashoffset=0;ring.classList.remove('prep','pause','long');
+    ph.textContent='Respira hace';big.textContent=mmss(t-S.roscT);sub.textContent='Esperá a la ayuda';
+    return{k:'b-rosc',cls:'ok',h:card('Respira','Ponela de costado y vigilala','')+`<ul class="check">${['Si no hay un golpe fuerte o caída, ponela de costado (posición lateral de seguridad).','Controlá que <b>siga respirando</b> hasta que llegue la ambulancia.','Si deja de respirar normalmente, <b>volvé a comprimir</b> de inmediato.','Si hay DEA, dejalo colocado y encendido.'].map(x=>'<li>'+x+'</li>').join('')}</ul>`,
+      ak:'b-rosc',ah:`<button class="btn red" data-b="again"><span class="t">Dejó de respirar<small>Volver a comprimir</small></span></button><button class="btn ok" data-b="ems"><span class="t">Llegó la ambulancia</span></button>`};
+  }
+  // ciclos de 2 minutos que avanzan solos: solo marcan el cambio de reanimador
+  let ce=t-S.cycleT;
+  if(ce>=CYCLE){const n=Math.floor(ce/CYCLE);S.cycleT+=n*CYCLE;S.cycleN+=n;save();ce=t-S.cycleT;chime.check();buzz([80,80,80])}
+  const left=CYCLE-ce;
+  if(ce>=PREP&&prepRung!==S.cycleN){prepRung=S.cycleN;chime.prep();buzz(60)}
+  arc.style.strokeDashoffset=C*(1-Math.min(1,ce/CYCLE));
+  ring.classList.toggle('prep',ce>=PREP);ring.classList.remove('pause','long');
+  ph.textContent='Comprimí';big.textContent=cd(left);sub.textContent='hasta cambiar de reanimador';
+  const breathe=`<button class="btn ghost soft" data-b="breathe">Respira normalmente o se mueve</button>`;
+  if(!S.calledT)return{k:'b-call',cls:'alert',h:card('Paso 1','Pedí ayuda ya','Llamá al 107 o al 911 y pedí que traigan un DEA. Poné el altavoz y empezá a comprimir mientras hablás.'),
+    ak:'b-call',ah:`<div class="call"><a class="btn red" href="tel:107" data-b="call107"><span class="t">Llamar al 107<small>Emergencias médicas</small></span></a><a class="btn" href="tel:911" data-b="call911"><span class="t">Llamar al 911<small>Emergencias</small></span></a></div>
+      <button class="btn soft" data-b="called">Ya llamamos / alguien está llamando</button>`};
+  if(S.cycleN>1&&ce<12000)return{k:'b-switch'+S.cycleN,cls:'warn',h:card('Pasaron 2 minutos','Si hay otra persona, cambien','Cambien de lugar rápido, sin dejar de comprimir más que unos segundos. Cansarse es normal.'),ak:'b-main'+!!S.aedT,ah:basicMainActs()+breathe};
+  if(ce>=PREP)return{k:'b-prep',cls:'warn',h:card('En unos segundos','Prepará el cambio de reanimador','Si alguien puede reemplazarte, que se ponga a tu lado listo para seguir.'),ak:'b-main'+!!S.aedT,ah:basicMainActs()+breathe};
+  if(!S.aedT)return{k:'b-cpr',h:card('Paso 2','Comprimí fuerte y rápido','En el centro del pecho, con los brazos estirados. Hundí al menos 5 cm y seguí el sonido: 100 a 120 por minuto.'),ak:'b-main'+false,ah:basicMainActs()+breathe};
+  return{k:'b-aed',h:card('Paso 3','Seguí las instrucciones del DEA','Prendelo y pegá los parches en el pecho desnudo como muestra el dibujo. Cuando analiza o descarga, nadie toca a la persona. Después, seguí comprimiendo.'),ak:'b-main'+true,ah:basicMainActs()+breathe};
+}
+function basicMainActs(){return S.aedT
+  ?`<button class="btn red" data-b="aedshock"><span class="t">El DEA dio una descarga<small>Seguí comprimiendo enseguida</small></span></button>`
+  :`<button class="btn pri" data-b="aed"><span class="t">Llegó el DEA<small>Desfibrilador externo automático</small></span></button>`}
+function basicAct(a){
+  const called=n=>{if(!S.calledT){S.calledT=now();log('Llamada a emergencias'+(n?' ('+n+')':''),'call');save();render()}};
+  ({call107:()=>called('107'),call911:()=>called('911'),
+    called:()=>act('Llamada registrada',()=>{S.calledT=now();log('Llamada a emergencias','call')}),
+    aed:()=>act('DEA registrado',()=>{S.aedT=now();log('Llegó el DEA: colocado y encendido','aed')}),
+    aedshock:()=>{act('Descarga del DEA registrada',()=>{S.shocks++;log('El DEA dio la descarga #'+S.shocks,'shock')});buzz([40,60,40])},
+    breathe:()=>act('Registrado: respira',()=>{S.phase='rosc';S.roscT=now();log('La persona respira normalmente / se mueve','rosc')}),
+    again:()=>act('Volvemos a comprimir',()=>{S.offMs=(S.offMs||0)+(now()-S.roscT);S.roscT=null;S.phase='cpr';S.cycleT=now();S.cycleN++;log('Dejó de respirar: se reinicia la RCP','cpr')}),
+    ems:()=>sheetEnd('ems')})[a]();
+}
 
 /* Fundido suave: sale el contenido viejo, entra el nuevo */
 function swap(el,key,html,pre,after){
@@ -651,7 +736,7 @@ function swap(el,key,html,pre,after){
 /* Medicación: solo aparece cuando es relevante */
 function meds(){
   const box=$('#meds'),items=[];
-  if(S.phase==='cpr'||S.phase==='check'||S.phase==='shock'){
+  if(!basic()&&(S.phase==='cpr'||S.phase==='check'||S.phase==='shock')){
     const e=epiState();
     if(e)items.push({id:'epi',st:e.st,name:'Adrenalina '+epiDose().mg,txt:e.txt,p:e.p,lbl:'Dada',fn:giveEpi});
     const a=antiState();
@@ -677,7 +762,7 @@ function tip(){
   if(S.phase!=='cpr'){swap(el,'none','');return}
   const ce=now()-S.cycleT;
   if(ce>=PREP){swap(el,'none','');return}
-  const list=(airwayTip()?[airwayTip()]:[]).concat(TIPS[ped()?'ped':'adult']);
+  const list=basic()?TIPS_BASIC:(airwayTip()?[airwayTip()]:[]).concat(TIPS[ped()?'ped':'adult']);
   const i=Math.floor((now()-S.t0)/12000)%list.length;
   swap(el,'tip'+i+list.length,`<i>i</i><span>${esc(list[i])}</span>`);
 }
@@ -719,7 +804,7 @@ function needAccess(){if(S.access)return false;const e=epiState(),a=antiState();
 function lastEtco(){for(let i=S.events.length-1;i>=0;i--)if(S.events[i].kind==='etco')return S.events[i];return null}
 function quick(){
   const box=$('#quick');if(!box)return;
-  if(!['cpr','check','shock'].includes(S.phase)){if(box.dataset.k!=='x'){box.dataset.k='x';box.hidden=true}return}
+  if(basic()||!['cpr','check','shock'].includes(S.phase)){if(box.dataset.k!=='x'){box.dataset.k='x';box.hidden=true}return}
   const et=lastEtco(),rel=t=>'+'+mmss(t-S.t0);
   const items=[
     {id:'iv',cls:S.access?'done':needAccess()?'nudge':'',b:'IV / IO',s:S.access?'✓ '+rel(S.accessT):needAccess()?'Pendiente':'Registrar'},
@@ -770,6 +855,7 @@ function sheetMore(){
     });
 }
 function sheetEnd(pre){
+  if(basic())return sheetEndBasic(pre);
   const dur=mmss(now()-S.t0),hint={rosc:'ej.: UCO, hemodinamia, terapia intensiva',stop:'ej.: asistolia persistente, decisión del equipo'};
   sheet(`<h3>Finalizar paro</h3>
     <p class="hint">Duración ${dur} · ${S.shocks} ${S.shocks===1?'descarga':'descargas'} · ${S.epi.length} adrenalina${S.epi.length===1?'':'s'}. Se cierra el registro y queda el resumen para la historia clínica.</p>
@@ -794,6 +880,17 @@ function sheetEnd(pre){
     });
 }
 
+function sheetEndBasic(pre){
+  sheet(`<h3>Terminar</h3><p class="hint">RCP durante ${mmss(now()-S.t0)}${S.shocks?' · '+S.shocks+' descarga'+(S.shocks>1?'s':'')+' del DEA':''}. Después vas a poder mostrar el resumen al equipo de emergencias.</p>
+    <div class="acts"><button class="btn ok" data-o="ems"><span class="t">Llegó la ambulancia<small>El equipo de salud se hace cargo</small></span></button>
+    <button class="btn" data-o="stop"><span class="t">Se detuvo la RCP<small>Por otro motivo</small></span></button></div>
+    <div class="row"><button class="btn soft ghost" id="endDiscard">Descartar</button><button class="btn soft" data-close>Volver</button></div>`,sh=>{
+      sh.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>finish(b.dataset.o));
+      const d=$('#endDiscard',sh);let armed=0;
+      d.onclick=()=>{if(armed){newCase(true);return}armed=1;d.textContent='Tocá de nuevo para descartar';d.style.color='var(--bad)';setTimeout(()=>{armed=0;d.textContent='Descartar';d.style.color=''},3500)};
+    });
+}
+
 /* ---------------- Toast con deshacer ---------------- */
 let toastT;
 function toast(msg,canUndo){clearTimeout(toastT);let el=$('#toast');if(el)el.remove();el=document.createElement('div');el.className='toast';el.id='toast';el.innerHTML=`<span>${esc(msg)}</span>${canUndo?'<button>Deshacer</button>':''}`;document.body.appendChild(el);if(canUndo)el.querySelector('button').onclick=undo;toastT=setTimeout(closeToast,canUndo?6000:3500)}
@@ -801,7 +898,10 @@ function closeToast(){const el=$('#toast');if(el)el.remove()}
 
 /* ---------------- Exportar ---------------- */
 function hcText(){
-  const L=[];L.push('REGISTRO DE PARO CARDIORRESPIRATORIO — '+(ped()?'PALS':'SVCA')+' (AHA 2025)');
+  const L=[];
+  if(basic()){L.push('RCP POR TESTIGO (comunidad) — Timer de paro FAC');L.push('Fecha: '+new Date(S.t0).toLocaleDateString('es-AR')+' · Inicio RCP: '+hhmm(S.t0)+(S.endT?' · Duración: '+mmss(S.endT-S.t0):''));
+    L.push('Llamada a emergencias: '+(S.calledT?hhmm(S.calledT):'no registrada')+' · DEA: '+(S.aedT?hhmm(S.aedT):'no')+' · Descargas del DEA: '+S.shocks);L.push('');S.events.forEach(e=>L.push(hhmm(e.t)+' (+'+mmss(e.t-S.t0)+') '+e.txt));return L.join('\n')}
+  L.push('REGISTRO DE PARO CARDIORRESPIRATORIO — '+(ped()?'PALS':'SVCA')+' (AHA 2025)');
   L.push('Fecha: '+new Date(S.t0).toLocaleDateString('es-AR')+' · Inicio RCP: '+hhmm(S.t0)+(ped()&&S.weight?' · Peso: '+fmt(S.weight)+' kg':''));
   if(S.endT)L.push('Duración: '+mmss(S.endT-S.t0)+' · Resultado: '+(S.outcome==='rosc'?'ROSC sostenido':'cese de esfuerzos'));
   L.push('Descargas: '+S.shocks+' · Adrenalina: '+S.epi.length+' dosis · Amiodarona: '+S.amio.length+' · Lidocaína: '+S.lido.length+' · Fracción de compresión estimada: '+ccf());
@@ -809,7 +909,8 @@ function hcText(){
   L.push('');S.events.forEach(e=>L.push(hhmm(e.t)+' (+'+mmss(e.t-S.t0)+') '+e.txt));
   return L.join('\n');
 }
-async function copyHC(){const t=hcText();try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en la historia clínica.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Copiado.')}}
+async function copyHC(){const t=hcText();
+  if(basic()&&navigator.share){try{await navigator.share({title:'Resumen de RCP',text:t});return}catch(e){if(e&&e.name==='AbortError')return}}try{await navigator.clipboard.writeText(t);toast('Copiado. Pegalo en la historia clínica.')}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();toast('Copiado.')}}
 function printSum(){$('#print').innerHTML=`<img src="assets/logo-salud-digital.png" alt=""><h1>Registro de paro cardiorrespiratorio</h1><p class="m">${esc(hcText().split('\n').slice(1,5).join(' · '))}</p><table>${S.events.map(e=>`<tr><td>${hhmm(e.t)}</td><td>+${mmss(e.t-S.t0)}</td><td>${esc(e.txt)}</td></tr>`).join('')}</table><p class="m" style="margin-top:12pt">Timer de paro · Secretaría de Salud Digital, FAC. Herramienta de apoyo; no reemplaza el juicio clínico.</p>`;window.print()}
 
 /* ---------------- Bucle principal ---------------- */
