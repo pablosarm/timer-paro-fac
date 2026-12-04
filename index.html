@@ -11,6 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Paro FAC">
 <link rel="manifest" href="manifest.json">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('fac-paro-tema')||'auto'}catch(e){document.documentElement.dataset.theme='auto'}</script>
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <style>
@@ -22,11 +23,30 @@
   --r:22px; --font:"Helvetica Neue",Helvetica,Arial,system-ui,sans-serif;
   --ease:cubic-bezier(.22,.8,.26,1);
   --fade:.55s;
+  --on-sky:#001041; --surface:#0a1a4d; --topbar:rgba(0,13,51,.72); --track:rgba(255,255,255,.08); --field:rgba(0,0,0,.22);
+  --glow-top:#0a2a7a; --dash:rgba(255,255,255,.22); --alert-ink:#ff9b9a; --toast-bg:#f4f7fb; --toast-ink:#0a1a4d;
   color-scheme:dark;
 }
+html[data-theme="light"]{--bg:#eef2f6; --bg-2:#f5f8fb; --card:#ffffff; --card-2:#eef3f8; --line:#d8e1ea; --ink:#14233a; --muted:#5b6b7d; --soft:#33465e;
+  --ok:#1b8a5a; --warn:#b26f00; --bad:#d32f2f; --sky:#2a78bd;
+  --on-sky:#ffffff; --surface:#ffffff; --topbar:rgba(255,255,255,.86); --track:rgba(0,28,113,.09); --field:#ffffff;
+  --glow-top:#dbe8f6; --dash:rgba(0,28,113,.25); --alert-ink:#c62828; --toast-bg:#0a1a4d; --toast-ink:#ffffff;
+  color-scheme:light;}
+@media(prefers-color-scheme:light){html:not([data-theme="dark"]):not([data-theme="light"]){--bg:#eef2f6; --bg-2:#f5f8fb; --card:#ffffff; --card-2:#eef3f8; --line:#d8e1ea; --ink:#14233a; --muted:#5b6b7d; --soft:#33465e;
+  --ok:#1b8a5a; --warn:#b26f00; --bad:#d32f2f; --sky:#2a78bd;
+  --on-sky:#ffffff; --surface:#ffffff; --topbar:rgba(255,255,255,.86); --track:rgba(0,28,113,.09); --field:#ffffff;
+  --glow-top:#dbe8f6; --dash:rgba(0,28,113,.25); --alert-ink:#c62828; --toast-bg:#0a1a4d; --toast-ink:#ffffff;
+  color-scheme:light;}}
+html[data-theme="light"] .btn.ok,html[data-theme="light"] .med.late .go2{color:#fff}
+@media(prefers-color-scheme:light){html:not([data-theme]) .btn.ok,html[data-theme="auto"] .btn.ok,html[data-theme="auto"] .med.late .go2{color:#fff}}
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.themes button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 8px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);font-weight:700;font-size:15px}
+.themes button small{font-weight:500;font-size:12px;color:var(--muted)}
+.themes button svg{width:26px;height:26px}
+.themes button.on{border-color:var(--sky);background:rgba(108,172,228,.16)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;font-family:var(--font);color:var(--ink);background:radial-gradient(120% 80% at 50% -10%,#0a2a7a 0%,var(--bg-2) 38%,var(--bg) 100%) fixed;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body{margin:0;font-family:var(--font);color:var(--ink);background:radial-gradient(120% 80% at 50% -10%,var(--glow-top) 0%,var(--bg-2) 38%,var(--bg) 100%) fixed;-webkit-font-smoothing:antialiased;overflow-x:hidden}
 button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
 input{font:inherit;color:inherit}
 [hidden]{display:none!important}
@@ -40,7 +60,7 @@ input{font:inherit;color:inherit}
 .swap.out{opacity:0;transform:translateY(-6px)}
 
 /* ---------- Barra superior ---------- */
-.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(0,13,51,.72);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:var(--topbar);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--line)}
 .top .logo{height:34px;background:#fff;padding:4px 8px;border-radius:10px;box-sizing:content-box;flex:none}
 .top .ttl{font-weight:700;letter-spacing:-.01em;font-size:15px;line-height:1.1}
 .top .ttl small{display:block;font-weight:400;color:var(--muted);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
@@ -51,8 +71,8 @@ input{font:inherit;color:inherit}
 .ibtn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:40px;min-width:40px;padding:0 12px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-size:14px;color:var(--soft);transition:background .2s}
 .ibtn:hover{background:var(--card-2)}
 .ibtn svg{width:19px;height:19px}
-.ibtn .badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--sky);color:#001041;font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
-.ibtn.on{color:#001041;background:var(--sky);border-color:var(--sky)}
+.ibtn .badge{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--sky);color:var(--on-sky);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.ibtn.on{color:var(--on-sky);background:var(--sky);border-color:var(--sky)}
 .ibtn .lbl{display:none}
 @media(min-width:760px){.ibtn .lbl{display:inline}}
 .clock{font-variant-numeric:tabular-nums;font-weight:700;font-size:15px;color:var(--soft);padding:0 6px;white-space:nowrap}
@@ -73,7 +93,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .seg button.on{border-color:var(--sky);background:rgba(108,172,228,.14);box-shadow:0 0 0 4px rgba(108,172,228,.12)}
 .weight{display:flex;align-items:center;gap:10px;justify-content:center;flex-wrap:wrap;margin:6px 0 18px;padding:14px;border-radius:var(--r);background:var(--card);border:1px solid var(--line)}
 .weight label{color:var(--soft);font-size:15px}
-.weight input{width:92px;text-align:center;font-size:24px;font-weight:700;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:rgba(0,0,0,.2)}
+.weight input{width:92px;text-align:center;font-size:24px;font-weight:700;padding:8px;border-radius:12px;border:1.5px solid var(--line);background:var(--field)}
 .weight input:focus{outline:none;border-color:var(--sky)}
 .weight .ages{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:100%}
 .weight .ages button{padding:6px 10px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-size:12.5px;color:var(--soft)}
@@ -92,7 +112,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .ibtn.inst{color:var(--sky);border-color:rgba(108,172,228,.45)}
 .steps{list-style:none;padding:0;margin:4px 0 8px;display:grid;gap:8px}
 .steps li{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:14px;background:var(--card);border:1px solid var(--line);font-size:15.5px;line-height:1.4}
-.steps li span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--sky);color:#001041;font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps li span{flex:none;width:28px;height:28px;border-radius:50%;background:var(--sky);color:var(--on-sky);font-weight:800;display:flex;align-items:center;justify-content:center}
 .steps .shr{width:20px;height:20px;vertical-align:-4px;color:var(--sky)}
 .qr{display:block;width:220px;height:220px;margin:6px auto 8px;border-radius:16px;background:#fff;padding:8px}
 .arrow{text-align:center;font-size:34px;color:var(--sky);animation:nudge 1.4s ease-in-out infinite}
@@ -108,7 +128,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .ring{position:relative;width:min(64vw,300px);aspect-ratio:1}
 @media(min-width:900px){.ring{width:100%;max-width:420px}}
 .ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
-.ring .trk{stroke:rgba(255,255,255,.08)}
+.ring .trk{stroke:var(--track)}
 .ring .prg{stroke:var(--sky);stroke-linecap:round;transition:stroke .8s var(--ease)}
 .ring.prep .prg{stroke:var(--warn)}
 .ring.pause .prg{stroke:var(--muted)}
@@ -127,6 +147,17 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .stat span{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
 .quiet{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+/* Registros rápidos: siempre a la vista */
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.quick[hidden]{display:none}
+.qk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;padding:10px 6px;border-radius:16px;background:var(--card);border:1.5px dashed var(--dash);text-align:center;font-weight:700;font-size:14.5px;line-height:1.15;transition:all .3s var(--ease)}
+.qk small{font-weight:500;font-size:11.5px;color:var(--muted)}
+.qk:active{transform:scale(.97)}
+.qk.done{border-style:solid;border-color:rgba(63,207,152,.45);background:rgba(63,207,152,.08)}
+.qk.done small{color:var(--ok)}
+.qk.nudge{border-style:solid;border-color:var(--sky);background:rgba(108,172,228,.14);animation:softglow 2.4s ease-in-out infinite}
+.qk.nudge small{color:var(--sky)}
+.qlbl{grid-column:1/-1;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:2px 2px -2px}
 
 .col{display:flex;flex-direction:column;gap:14px;min-width:0}
 /* Tarjeta "Ahora" */
@@ -135,7 +166,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .now.alert{background:linear-gradient(160deg,rgba(232,60,59,.22),rgba(232,60,59,.06));border-color:rgba(232,60,59,.5)}
 .now.ok{background:linear-gradient(160deg,rgba(63,207,152,.18),rgba(63,207,152,.05));border-color:rgba(63,207,152,.45)}
 .now .k{font-size:12px;letter-spacing:.12em;text-transform:uppercase;font-weight:800;color:var(--sky)}
-.now.warn .k{color:var(--warn)} .now.alert .k{color:#ff9b9a} .now.ok .k{color:var(--ok)}
+.now.warn .k{color:var(--warn)} .now.alert .k{color:var(--alert-ink)} .now.ok .k{color:var(--ok)}
 .now h2{margin:6px 0 6px;font-size:clamp(22px,3.4vw,28px);letter-spacing:-.015em;line-height:1.15}
 .now p{margin:0;color:var(--soft);line-height:1.5;font-size:16px}
 .now p+p{margin-top:6px}
@@ -150,7 +181,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .btn:active{transform:scale(.98)}
 .btn small{display:block;font-weight:500;font-size:13px;color:inherit;opacity:.78;margin-top:3px}
 .btn .t{display:block}
-.btn.pri{background:var(--sky);color:#001041;border-color:var(--sky)}
+.btn.pri{background:var(--sky);color:var(--on-sky);border-color:var(--sky)}
 .btn.red{background:var(--red);color:#fff;border-color:var(--red);box-shadow:0 8px 30px rgba(232,60,59,.35)}
 .btn.ok{background:var(--ok);color:#002a1b;border-color:var(--ok)}
 .btn.ghost{background:transparent}
@@ -168,7 +199,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .med{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);text-align:left;width:100%;transition:all .3s var(--ease)}
 .med .mi{position:relative;flex:none;width:46px;height:46px}
 .med .mi svg{width:46px;height:46px;transform:rotate(-90deg)}
-.med .mi .c1{stroke:rgba(255,255,255,.1)}
+.med .mi .c1{stroke:var(--track)}
 .med .mi .c2{stroke:var(--sky);stroke-linecap:round;transition:stroke-dashoffset .5s linear,stroke .4s}
 .med .mi em{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:800;color:var(--soft)}
 .med .mt{flex:1;min-width:0}
@@ -176,7 +207,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .med .mt span{display:block;color:var(--muted);font-size:13.5px;margin-top:1px}
 .med .go2{flex:none;padding:10px 14px;border-radius:12px;background:var(--card-2);font-weight:700;font-size:14px;color:var(--soft)}
 .med.due{border-color:rgba(108,172,228,.6);background:rgba(108,172,228,.12)}
-.med.due .go2{background:var(--sky);color:#001041}
+.med.due .go2{background:var(--sky);color:var(--on-sky)}
 .med.late{border-color:rgba(242,183,60,.6);background:rgba(242,183,60,.1)}
 .med.late .mi .c2{stroke:var(--warn)}
 .med.late .go2{background:var(--warn);color:#1b1400}
@@ -184,7 +215,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 
 /* Hoja inferior (registro, H y T, más acciones) */
 .scrim{position:fixed;inset:0;z-index:50;background:rgba(0,5,20,.55);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:fadeIn .3s both}
-.sheet{position:fixed;z-index:51;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:#0a1a4d;border-top-left-radius:26px;border-top-right-radius:26px;border:1px solid var(--line);padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:sheetUp .42s var(--ease) both;max-width:720px;margin:0 auto}
+.sheet{position:fixed;z-index:51;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;background:var(--surface);border-top-left-radius:26px;border-top-right-radius:26px;border:1px solid var(--line);padding:10px 18px calc(22px + env(safe-area-inset-bottom));animation:sheetUp .42s var(--ease) both;max-width:720px;margin:0 auto}
 @keyframes sheetUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 .sheet .grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 12px}
 .sheet h3{margin:0 0 4px;font-size:21px}
@@ -205,13 +236,13 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .more{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .more .btn{font-size:15px;padding:14px 10px}
 .field{display:flex;gap:8px;margin-top:10px}
-.field input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:rgba(0,0,0,.25);font-size:16px}
+.field input{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--field);font-size:16px}
 .field input:focus{outline:none;border-color:var(--sky)}
 
 /* Toast con deshacer */
-.toast{position:fixed;z-index:60;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:12px 14px 12px 18px;border-radius:16px;background:#f4f7fb;color:#0a1a4d;font-size:15px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:toastIn .35s var(--ease) both;max-width:92vw;width:max-content}
+.toast{position:fixed;z-index:60;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:14px;align-items:center;padding:12px 14px 12px 18px;border-radius:16px;background:var(--toast-bg);color:var(--toast-ink);font-size:15px;font-weight:600;box-shadow:0 12px 40px rgba(0,0,0,.4);animation:toastIn .35s var(--ease) both;max-width:92vw;width:max-content}
 @keyframes toastIn{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}
-.toast button{padding:8px 12px;border-radius:10px;background:#0a1a4d;color:#fff;font-weight:700;font-size:14px}
+.toast button{padding:8px 12px;border-radius:10px;background:var(--toast-ink);color:var(--toast-bg);font-weight:700;font-size:14px}
 
 /* Post-ROSC y final */
 .check{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:8px}
@@ -220,7 +251,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .sum{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:16px 0}
 
 /* Overlay de instalación */
-.dlg{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);background:#0a1a4d;border:1px solid var(--line);border-radius:24px;padding:22px;animation:fadeIn .3s both}
+.dlg{position:fixed;z-index:70;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:22px;animation:fadeIn .3s both}
 .dlg h3{margin:0 0 8px}
 .dlg p{color:var(--soft);line-height:1.5;margin:6px 0}
 
@@ -245,6 +276,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
   <div class="sp"></div>
   <div class="clock" id="topClock" hidden><small id="clockLbl">En paro</small><span id="totalT">00:00</span></div>
   <button class="ibtn inst" data-install hidden title="Instalar en el celular"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span class="lbl">Instalar</span></button>
+  <button class="ibtn" id="bTheme" title="Tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="lbl">Tema</span></button>
   <button class="ibtn" id="bSound" aria-pressed="true" title="Sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path id="snd" d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg><span class="lbl">Sonido</span></button>
   <button class="ibtn" id="bLog" title="Registro" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span class="lbl">Registro</span><span class="badge" id="logN" hidden>0</span></button>
 </header>
@@ -357,6 +389,7 @@ function render(force){
   if(app.dataset.view!==view||force){app.dataset.view=view;app.innerHTML=view==='start'?startHTML():view==='end'?endHTML():runHTML();bind(view)}
   if(view==='run')update(true);
   wake(active());
+  try{showInstall()}catch(e){}
 }
 
 /* ---- Inicio ---- */
@@ -395,6 +428,7 @@ function runHTML(){
     <div class="col">
       <div class="now swap" id="now"></div>
       <div id="acts" class="acts swap"></div>
+      <div class="quick" id="quick"></div>
       <div class="meds" id="meds"></div>
       <div class="tip swap" id="tip"><i>i</i><span></span></div>
     </div>
@@ -407,7 +441,8 @@ function runHTML(){
       <div class="quiet">
         <button class="ibtn" id="bMetro" title="Metrónomo 110/min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/></svg><span>Metrónomo</span></button>
         <button class="ibtn" id="bHT"><span>H y T</span></button>
-        <button class="ibtn" id="bMore"><span>Más acciones</span></button>
+        <button class="ibtn" id="bMore"><span>Otros registros</span></button>
+        <button class="ibtn" id="bEnd"><span>Terminar</span></button>
       </div>
     </div>
   </section>`;
@@ -443,13 +478,28 @@ function bind(view){
     $('#bStart').onclick=start;
   } else if(view==='run'){
     $('#bMetro').onclick=()=>{S.metro=!S.metro;save();audio();update(true)};
-    $('#bHT').onclick=sheetHT;$('#bMore').onclick=sheetMore;
+    $('#bHT').onclick=sheetHT;$('#bMore').onclick=sheetMore;$('#bEnd').onclick=sheetEnd;
   } else if(view==='end'){
     $('#bCopy').onclick=copyHC;$('#bPrint').onclick=printSum;$('#bNew').onclick=newCase;
   }
 }
 $('#bSound').onclick=()=>{S.sound=!S.sound;save();audio();if(S.sound)chime.soft();render()};
 $('#bLog').onclick=sheetLog;
+/* ---------------- Tema: automático, claro u oscuro ---------------- */
+const TH_ICON={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
+  light:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  dark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg>'};
+const themeNow=()=>document.documentElement.dataset.theme||'auto';
+function applyTheme(th){document.documentElement.dataset.theme=th;try{localStorage.setItem('fac-paro-tema',th)}catch(e){}
+  const light=th==='light'||(th==='auto'&&matchMedia('(prefers-color-scheme: light)').matches);
+  document.querySelector('meta[name="theme-color"]').content=light?'#f5f8fb':'#001041';
+  $('#bTheme').innerHTML=TH_ICON[th]+'<span class="lbl">Tema</span>'}
+matchMedia('(prefers-color-scheme: light)').addEventListener('change',()=>applyTheme(themeNow()));
+$('#bTheme').onclick=()=>sheet(`<h3>Tema</h3><p class="hint">Automático sigue la configuración del dispositivo. El oscuro encandila menos en ambientes con poca luz.</p>
+  <div class="themes">${[['auto','Automático','Como el sistema'],['light','Claro','Mucha luz'],['dark','Oscuro','Poca luz']].map(x=>`<button data-th="${x[0]}" class="${themeNow()===x[0]?'on':''}">${TH_ICON[x[0]]}${x[1]}<small>${x[2]}</small></button>`).join('')}</div>
+  <div class="row"><span></span><button class="btn soft" data-close>Listo</button></div>`,sh=>{
+    sh.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{applyTheme(b.dataset.th);sh.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b))})});
+applyTheme(themeNow());
 
 function start(){
   audio();
@@ -551,6 +601,7 @@ function update(full){
   // tarjeta "Ahora" con fundido solo cuando cambia
   swap($('#now'),nowK,nowH,c=>{c.className='now swap '+cls});
   swap($('#acts'),actsK,actsH,null,bindActs);
+  quick();
   meds();
   tip();
 }
@@ -559,7 +610,7 @@ function cprCard(){
   const ce=now()-S.cycleT;
   if(S.cycleN===1&&S.shocks===0&&S.rhythm===null){
     if(ce<20000)return{k:'c0',h:card('Primer paso','Compresiones de calidad',ped()?'Fuerte y rápido: 100–120/min. Oxigená y ventilá.':'Fuerte y rápido: 100–120/min, 5–6 cm. Oxígeno y monitor/desfibrilador.')};
-    return{k:'c1',h:card('Mientras se comprime','Colocá el monitor/desfibrilador','En cuanto esté colocado, podés chequear el ritmo sin esperar los 2 minutos.')};
+    return{k:'c1',h:card('Mientras se comprime','Colocá el monitor/desfibrilador','En cuanto esté colocado, podés chequear el ritmo sin esperar los 2 minutos. En paralelo, acceso IV/IO.')};
   }
   if(S.shockable){
     const a=antiState(),e=epiState();
@@ -631,7 +682,7 @@ function sheet(html,onOpen){layer.innerHTML=`<div class="scrim" data-close></div
 function closeSheet(){layer.innerHTML=''}
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 
-function sheetLog(){
+function sheetLog(focusNote){
   const draw=()=>S.events.slice().reverse().map(e=>`<li><span class="tm">${hhmm(e.t)}</span><span class="rel">+${mmss(e.t-S.t0)}</span><span class="ev">${esc(e.txt)}</span>${S.phase!=='ended'?`<button class="x" data-del="${e.id}" title="Borrar">✕</button>`:''}</li>`).join('');
   sheet(`<h3>Registro</h3><p class="hint">Hora real · tiempo desde el inicio. Lo más reciente arriba.</p>
     <div class="field"><input id="note" placeholder="Nota con hora (ej.: intubación, ETCO₂ 18)…" maxlength="160"><button class="btn pri soft" id="addNote">Agregar</button></div>
@@ -640,7 +691,7 @@ function sheetLog(){
       const add=()=>{const v=$('#note',sh).value.trim();if(!v)return;log('Nota: '+v,'note');$('#note',sh).value='';$('#lst',sh).innerHTML=draw();bindDel()};
       $('#addNote',sh).onclick=add;$('#note',sh).onkeydown=e=>{if(e.key==='Enter')add()};$('#cp',sh).onclick=copyHC;
       function bindDel(){sh.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{const id=b.dataset.del;act('Evento borrado',()=>{S.events=S.events.filter(e=>e.id!==id)});$('#lst',sh).innerHTML=draw();bindDel()})}
-      bindDel();
+      bindDel();if(focusNote===true)setTimeout(()=>$('#note',sh).focus(),80);
     });
 }
 const HT=[['h','Hipovolemia','Volumen'],['h','Hipoxia','Oxigenación y vía aérea'],['h','Hidrogeniones (acidosis)','Ventilación; bicarbonato si corresponde'],['h','Hipo/hiperpotasemia','Calcio, bicarbonato, insulina-glucosa'],['h','Hipotermia','Recalentamiento'],
@@ -652,34 +703,68 @@ function sheetHT(){
       sh.querySelectorAll('input').forEach(i=>i.onchange=()=>{S.ht[i.value]=i.checked;log((i.checked?'Evaluado/tratado: ':'Desmarcado: ')+i.value,'ht');save()})});
 }
 const htItem=x=>`<label><input type="checkbox" value="${esc(x[1])}" ${S.ht[x[1]]?'checked':''}><span>${esc(x[1])}<small>${esc(x[2])}</small></span></label>`;
+/* ---------------- Registros rápidos (visibles durante el paro) ---------------- */
+function needAccess(){if(S.access)return false;const e=epiState(),a=antiState();return (e&&e.st!=='wait')||(a&&a.st==='due')||S.cycleN>=2}
+function lastEtco(){for(let i=S.events.length-1;i>=0;i--)if(S.events[i].kind==='etco')return S.events[i];return null}
+function quick(){
+  const box=$('#quick');if(!box)return;
+  if(!['cpr','check','shock'].includes(S.phase)){if(box.dataset.k!=='x'){box.dataset.k='x';box.hidden=true}return}
+  const et=lastEtco(),rel=t=>'+'+mmss(t-S.t0);
+  const items=[
+    {id:'iv',cls:S.access?'done':needAccess()?'nudge':'',b:'IV / IO',s:S.access?'✓ '+rel(S.accessT):needAccess()?'Pendiente':'Registrar'},
+    {id:'air',cls:S.airway?'done':'',b:'Vía aérea',s:S.airway?'✓ '+rel(S.airwayT):'Registrar'},
+    {id:'etco',cls:et?'done':S.airway?'nudge':'',b:'ETCO₂',s:et?esc(et.val)+' mmHg':'mmHg'},
+    {id:'note',cls:'',b:'Nota',s:'Con hora'}];
+  const key=items.map(i=>i.id+i.cls+i.s).join('|');
+  if(box.dataset.k===key)return;
+  const first=box.hidden||!box.dataset.k||box.dataset.k==='x';box.dataset.k=key;box.hidden=false;
+  box.innerHTML='<div class="qlbl">Registrar</div>'+items.map((i,n)=>`<button class="qk ${i.cls}${first?' fx':''}" style="${first?'animation-delay:'+(n*.06)+'s':''}" data-q="${i.id}">${i.b}<small>${i.s}</small></button>`).join('');
+  box.querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>({iv:qAccess,air:qAirway,etco:sheetEtco,note:()=>sheetLog(true)})[b.dataset.q]());
+}
+function qAccess(){if(S.access){toast('Acceso registrado a las '+hhmm(S.accessT)+'. Para corregir, abrí el Registro.');return}
+  act('Acceso IV/IO registrado',()=>{S.access=true;S.accessT=now();log('Acceso vascular IV/IO','iv')})}
+function qAirway(){if(S.airway){if(confirm('¿Registrar que se retiró la vía aérea avanzada?'))act('Vía aérea retirada',()=>{S.airway=false;log('Vía aérea avanzada: retirada','air')});return}
+  act('Vía aérea avanzada registrada',()=>{S.airway=true;S.airwayT=now();log('Vía aérea avanzada colocada','air')})}
+function sheetEtco(){
+  sheet(`<h3>ETCO₂</h3><p class="hint">Valor actual en la capnografía. Menos de 10 mmHg sugiere mejorar la calidad de la RCP; un aumento brusco puede indicar ROSC.</p>
+    <div class="field"><input id="etcoV" inputmode="numeric" pattern="[0-9]*" placeholder="mmHg" maxlength="3" style="font-size:24px;font-weight:700;text-align:center"><button class="btn pri" id="etcoOk">Guardar</button></div>
+    <div class="row"><span></span><button class="btn soft ghost" data-close>Cancelar</button></div>`,sh=>{
+      const inp=$('#etcoV',sh);setTimeout(()=>inp.focus(),80);
+      const ok=()=>{const v=parseInt(inp.value,10);if(!(v>=0&&v<150)){inp.focus();return}closeSheet();act('ETCO₂ '+v+' mmHg registrado',()=>log('ETCO₂ '+v+' mmHg'+(v<10?' (bajo: mejorar calidad de RCP)':''),'etco',{val:v}))};
+      $('#etcoOk',sh).onclick=ok;inp.onkeydown=e=>{if(e.key==='Enter')ok()};
+    });
+}
+/* Registros menos frecuentes */
 function sheetMore(){
   const opt=[
-    ['air',S.airway?'Vía aérea avanzada ✓':'Vía aérea avanzada','Tubo o supraglótico'],
-    ['iv',S.access?'Acceso IV/IO ✓':'Acceso IV/IO','Registra la hora'],
-    ['epi','Adrenalina '+epiDose().mg,'Registrar dosis'],
+    ['epi','Adrenalina '+epiDose().mg,'Dosis fuera de aviso'],
     ['amio','Amiodarona '+amioDose().mg,'Registrar dosis'],
     ['lido','Lidocaína '+lidoDose().mg,'Registrar dosis'],
-    ['shock','Descarga','Registrar fuera del ciclo'],
-    ['etco','ETCO₂','Registrar valor'],
+    ['shock','Descarga','Fuera del chequeo'],
+    ['bic','Bicarbonato de sodio','Registrar'],
+    ['ca','Calcio','Cloruro o gluconato'],
+    ['mg','Sulfato de magnesio','Torsades / hipomagnesemia'],
     ['rosc','ROSC','Pulso presente']
   ];
-  sheet(`<h3>Más acciones</h3><p class="hint">Todo queda registrado con la hora. Si te equivocás, tocá Deshacer.</p>
+  sheet(`<h3>Otros registros</h3><p class="hint">Todo queda con la hora. Si te equivocás, tocá Deshacer.</p>
     <div class="more">${opt.map(o=>`<button class="btn" data-o="${o[0]}"><span class="t">${esc(o[1])}<small>${esc(o[2])}</small></span></button>`).join('')}</div>
-    <div class="field" id="etcoF" hidden><input id="etcoV" inputmode="numeric" placeholder="ETCO₂ en mmHg"><button class="btn pri soft" id="etcoOk">Guardar</button></div>
-    <h3 style="margin-top:22px">Terminar</h3>
-    <div class="more" style="margin-top:8px"><button class="btn ok soft" data-o="end-rosc">ROSC sostenido</button><button class="btn soft" data-o="end-stop">Cese de esfuerzos</button></div>
-    <div class="row"><button class="btn soft ghost" data-o="new">Descartar y empezar de nuevo</button><button class="btn soft" data-close>Cerrar</button></div>`,sh=>{
+    <div class="row"><span></span><button class="btn soft ghost" data-close>Cerrar</button></div>`,sh=>{
       sh.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{
-        const o=b.dataset.o;
-        if(o==='etco'){$('#etcoF',sh).hidden=false;$('#etcoV',sh).focus();return}
+        const o=b.dataset.o,drug=n=>()=>act(n+' registrado',()=>log(n,'drug'));
         closeSheet();
-        ({air:()=>act(S.airway?'Vía aérea: quitada':'Vía aérea avanzada registrada',()=>{S.airway=!S.airway;log(S.airway?'Vía aérea avanzada colocada':'Vía aérea avanzada: retirada','air')}),
-          iv:()=>act('Acceso registrado',()=>{S.access=true;log('Acceso vascular IV/IO','iv')}),
-          epi:giveEpi,amio:giveAmio,lido:giveLido,
+        ({epi:giveEpi,amio:giveAmio,lido:giveLido,
           shock:()=>act('Descarga registrada',()=>{S.shocks++;log('Descarga #'+S.shocks,'shock')}),
-          rosc:rosc,'end-rosc':()=>finish('rosc'),'end-stop':()=>{if(confirm('¿Registrar el cese de los esfuerzos de reanimación?'))finish('stop')},new:newCase})[o]();
+          bic:drug('Bicarbonato de sodio'),ca:drug('Calcio'),mg:drug('Sulfato de magnesio'),rosc:rosc})[o]();
       });
-      $('#etcoOk',sh).onclick=()=>{const v=parseInt($('#etcoV',sh).value,10);if(!(v>=0&&v<150))return;closeSheet();act('ETCO₂ registrado',()=>log('ETCO₂ '+v+' mmHg'+(v<10?' (bajo: mejorar calidad de RCP)':''),'etco'))};
+    });
+}
+function sheetEnd(){
+  sheet(`<h3>Terminar el paro</h3><p class="hint">Se cierra el registro y queda el resumen para copiar a la historia clínica.</p>
+    <div class="acts"><button class="btn ok" data-o="end-rosc"><span class="t">ROSC sostenido<small>Traslado / internación</small></span></button>
+    <button class="btn" data-o="end-stop"><span class="t">Cese de esfuerzos<small>Fin de la reanimación</small></span></button></div>
+    <div class="row"><button class="btn soft ghost" data-o="new">Descartar sin guardar</button><button class="btn soft" data-close>Volver</button></div>`,sh=>{
+      sh.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const o=b.dataset.o;
+        if(o==='end-rosc')finish('rosc');else if(o==='end-stop'){if(confirm('¿Registrar el cese de los esfuerzos de reanimación?'))finish('stop')}else newCase()});
     });
 }
 
@@ -719,7 +804,7 @@ const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator
 let bip=null,installOpen=false;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;showInstall();if(installOpen)installSheet()});
 window.addEventListener('appinstalled',()=>{bip=null;closeSheet();showInstall();toast('Listo: la app quedó instalada.')});
-function showInstall(){const hide=standalone();document.querySelectorAll('[data-install]').forEach(b=>b.hidden=hide)}
+function showInstall(){const hide=standalone();document.querySelectorAll('[data-install]').forEach(b=>b.hidden=hide||(b.classList.contains('inst')&&active()))}
 /* Un toque: si el navegador lo permite, abre directamente el instalador del sistema */
 async function install(){
   audio();
