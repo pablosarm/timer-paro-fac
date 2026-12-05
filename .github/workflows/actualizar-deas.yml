@@ -1,0 +1,31 @@
+name: Actualizar DEA (OpenStreetMap)
+on:
+  schedule:
+    - cron: "17 9 * * 1"   # lunes 06:17 hora de Argentina
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Descargar DEA de Argentina
+        run: python3 scripts/actualizar-deas.py
+      - name: Guardar solo si cambió la lista de DEA
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if python3 -c "import json,subprocess;o=json.loads(subprocess.check_output(['git','show','HEAD:assets/deas.json']));n=json.load(open('assets/deas.json'));raise SystemExit(0 if o['deas']==n['deas'] else 1)"; then
+            echo "Sin cambios en los DEA"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/deas.json
+          git commit -m "Actualizar DEA desde OpenStreetMap"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true

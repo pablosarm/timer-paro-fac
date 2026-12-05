@@ -94,6 +94,21 @@ main{max-width:1180px;margin:0 auto;padding:18px 16px calc(40px + env(safe-area-
 .lvl button.on{border-color:var(--sky);background:rgba(108,172,228,.14);box-shadow:0 0 0 4px rgba(108,172,228,.12)}
 .lvl button.on svg{color:var(--sky)}
 .seg[hidden]{display:none}
+.deas{display:grid;gap:10px;margin:4px 0 6px}
+.dea{padding:14px 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);animation:fadeUp .4s var(--ease) both}
+.dea.near{border-color:rgba(63,207,152,.55);background:rgba(63,207,152,.08)}
+.dea .dt{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.dea b{font-size:17px}
+.dea .dm{flex:none;font-weight:800;font-variant-numeric:tabular-nums;color:var(--sky)}
+.dea.near .dm{color:var(--ok)}
+.dea p{margin:4px 0 0;color:var(--muted);font-size:13.5px;line-height:1.4}
+.dea a.btn{margin-top:10px;text-decoration:none;color:var(--on-sky);padding:12px;font-size:15px}
+.hint.small{font-size:12px;margin-top:12px}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:5px;font-size:14px;color:var(--soft)}
+.form input{padding:13px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--field);font-size:16px}
+.form input:focus{outline:none;border-color:var(--sky)}
+.dea-btn{margin-top:12px}
 .call{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .call a{text-decoration:none;color:var(--ink)}
 .call a.red{color:#fff}
@@ -443,6 +458,7 @@ function startHTML(){
     </div>
     <button class="go fx" id="bStart" style="animation-delay:.24s"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>${basic()?'Empezar RCP':'Iniciar RCP'}</button>
     <span class="go-sub fx" style="animation-delay:.3s">${basic()?'Primero vas a pedir ayuda; después, compresiones con sonido guía':'Arranca el reloj del paro y el primer ciclo de 2 minutos'}</span>
+    ${basic()?`<button class="inst-big dea-btn fx" id="bDeaStart" style="animation-delay:.33s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><path d="m12.8 6.5-2.3 3.6h3l-2.3 3.6"/></svg><span><b>¿Dónde hay un DEA cerca?</b><small>Desfibriladores registrados cerca de tu ubicación</small></span></button>`:''}
     <button class="inst-big fx" data-install hidden style="animation-delay:.36s"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M12 7v7M9 11l3 3 3-3M10 18h4"/></svg><span><b>Instalar en el celular</b><small>Queda como app y funciona sin conexión</small></span></button>
     <p class="disc fx" style="animation-delay:.4s">${basic()?'Guía para la reanimación por personas de la comunidad, basada en las recomendaciones AHA 2025. No reemplaza la llamada a emergencias ni la capacitación en RCP. Los datos quedan solo en este dispositivo.':'Herramienta de apoyo para el registro y la coordinación del paro, basada en las guías AHA 2025 de SVCA y PALS. No reemplaza el juicio clínico ni los protocolos de tu institución. Los datos quedan solo en este dispositivo.'}</p>
   </section>`;
@@ -522,7 +538,7 @@ function bind(view){
     app.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;save();app.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));$('#wbox').hidden=!ped();$('#modeTag').textContent=modeTag()});
     const wi=$('#w');wi.oninput=()=>{const v=parseFloat(wi.value.replace(',','.'));S.weight=v>0&&v<200?v:null;save()};
     app.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{wi.value=String(b.dataset.w).replace('.',',');wi.oninput()});
-    $('#bStart').onclick=start;
+    $('#bStart').onclick=start;if($('#bDeaStart'))$('#bDeaStart').onclick=sheetDea;
     app.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{if(S.level===b.dataset.level)return;S.level=b.dataset.level;save();try{localStorage.setItem('fac-paro-nivel',S.level)}catch(e){}render(true)});
   } else if(view==='run'){
     $('#bMetro').onclick=()=>{S.metro=!S.metro;save();audio();update(true)};
@@ -745,6 +761,7 @@ function meds(){
       if(!S.amio.length)items.push({id:'lido',st:'wait',name:'Lidocaína '+l.mg,txt:'Alternativa a la amiodarona',p:0,lbl:'Dada',fn:giveLido});
     } else if(a&&a.st==='wait')items.push({id:'anti',st:'wait',name:'Antiarrítmico',txt:a.txt,p:Math.min(1,S.shocks/3),info:true});
   }
+  if(basic()&&S.phase==='cpr'&&!S.aedT)items.push({id:'dea',st:'due',name:'¿Hay un DEA cerca?',txt:'Que otra persona vaya a buscarlo; vos seguí comprimiendo',p:1,lbl:'Buscar',fn:sheetDea});
   const key=items.map(i=>i.id+i.st).join(',');
   if(box.dataset.k!==key){box.dataset.k=key;box.innerHTML=items.map((i,n)=>`<div class="med ${i.st} fx" style="animation-delay:${n*.08}s" data-m="${i.id}">
       <div class="mi"><svg viewBox="0 0 46 46"><circle class="c1" cx="23" cy="23" r="19" fill="none" stroke-width="4"/><circle class="c2" cx="23" cy="23" r="19" fill="none" stroke-width="4" stroke-dasharray="119.4" stroke-dashoffset="119.4"/></svg><em></em></div>
@@ -753,7 +770,7 @@ function meds(){
   }
   items.forEach(i=>{const m=box.querySelector(`[data-m="${i.id}"]`);if(!m)return;
     m.querySelector('.mt span').textContent=i.txt;m.querySelector('.c2').style.strokeDashoffset=119.4*(1-i.p);
-    m.querySelector('em').textContent=i.id==='epi'?S.epi.length+'×':i.id==='amio'?S.amio.length+'×':i.id==='lido'?S.lido.length+'×':S.shocks+'/3'});
+    m.querySelector('em').textContent=i.id==='dea'?'DEA':i.id==='epi'?S.epi.length+'×':i.id==='amio'?S.amio.length+'×':i.id==='lido'?S.lido.length+'×':S.shocks+'/3'});
 }
 
 /* Consejo rotativo: cambia cada 12 s con fundido, nunca durante la pausa */
@@ -888,6 +905,73 @@ function sheetEndBasic(pre){
       sh.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>finish(b.dataset.o));
       const d=$('#endDiscard',sh);let armed=0;
       d.onclick=()=>{if(armed){newCase(true);return}armed=1;d.textContent='Tocá de nuevo para descartar';d.style.color='var(--bad)';setTimeout(()=>{armed=0;d.textContent='Descartar';d.style.color=''},3500)};
+    });
+}
+
+
+/* =====================================================================
+   DEA cercanos — datos de OpenStreetMap (assets/deas.json, se actualiza
+   cada semana). La ubicación se usa solo en este teléfono.
+   ===================================================================== */
+let DEAS=null,lastPos=null;
+async function loadDeas(){if(DEAS)return DEAS;const r=await fetch('assets/deas.json',{cache:'no-cache'}).catch(()=>fetch('assets/deas.json'));DEAS=await r.json();return DEAS}
+function dist(a,b,c,d){const k=Math.PI/180,x=Math.sin((c-a)*k/2)**2+Math.cos(a*k)*Math.cos(c*k)*Math.sin((d-b)*k/2)**2;return 12742000*Math.asin(Math.sqrt(x))}
+function locate(){return new Promise((res,rej)=>{if(!navigator.geolocation)return rej({code:0});navigator.geolocation.getCurrentPosition(p=>{lastPos=p.coords;res(p.coords)},rej,{enableHighAccuracy:true,timeout:15000,maximumAge:30000})})}
+const fmtM=m=>m<1000?Math.max(10,Math.round(m/10)*10)+' m':fmt(m/1000,1)+' km';
+const walkMin=m=>Math.max(1,Math.round(m/80));
+function geoErr(e){return e&&e.code===1?'No tenemos permiso para ver tu ubicación. Activalo para este sitio en la configuración del navegador y volvé a intentar.':e&&e.code===0?'Este dispositivo no puede compartir la ubicación.':'No pudimos obtener tu ubicación. Si estás bajo techo, probá cerca de una ventana o al aire libre.'}
+function sheetDea(){
+  const inArrest=active();
+  sheet(`<h3>DEA cercanos</h3>
+    ${inArrest?'<p class="hint"><b>Si hay otra persona, que vaya a buscarlo. Vos no dejes de comprimir.</b></p>':''}
+    <p class="hint" id="deaSt">Buscando tu ubicación…</p><div class="deas" id="deaL"></div>
+    <p class="hint small" id="deaSrc">Datos de OpenStreetMap: pueden estar incompletos o desactualizados. Tu ubicación no sale de este teléfono.</p>
+    <div class="row">${inArrest?'<span></span>':'<button class="btn soft ghost" id="deaAdd">Conozco un DEA que no está</button>'}<button class="btn soft" data-close>Cerrar</button></div>`,async sh=>{
+      if($('#deaAdd',sh))$('#deaAdd',sh).onclick=sheetDeaAdd;
+      const st=$('#deaSt',sh),L=$('#deaL',sh);
+      try{
+        const [pos,db]=await Promise.all([locate(),loadDeas()]);
+        if(!sh.isConnected)return;
+        $('#deaSrc',sh).textContent='Datos de OpenStreetMap ('+db.total+' DEA en Argentina, actualizado '+db.actualizado.split('-').reverse().join('/')+'): pueden estar incompletos o desactualizados. Tu ubicación no sale de este teléfono.';
+        const list=db.deas.map(d=>({...d,m:dist(pos.latitude,pos.longitude,d.lat,d.lon)})).sort((a,b)=>a.m-b.m);
+        const near=list.filter(d=>d.m<=2000).slice(0,4);
+        if(!near.length){
+          const n=list[0];
+          st.innerHTML='No hay DEA registrados a menos de 2 km.'+(n?' El más cercano está a '+fmtM(n.m)+'.':'')+'<br>Puede haber uno sin registrar: preguntá en <b>farmacias, gimnasios, clubes, estaciones, shoppings o bancos</b> cercanos.';
+          return;
+        }
+        st.textContent='Ordenados por distancia desde donde estás'+(pos.accuracy>100?' (ubicación aproximada, ±'+Math.round(pos.accuracy)+' m)':'')+'.';
+        L.innerHTML=near.map((d,i)=>{const w=walkMin(d.m),close=d.m<=400;
+          const extra=[d.d&&d.d!==d.n?esc(d.d):'',d.h?'Horario: '+esc(d.h):'',d.a==='customers'?'Solo para clientes':'',d.i==='yes'?'Dentro del edificio':''].filter(Boolean).join(' · ');
+          return `<div class="dea ${close?'near':''}" style="animation-delay:${i*.07}s"><div class="dt"><b>${esc(d.n||'Desfibrilador (DEA)')}</b><span class="dm">${fmtM(d.m)}</span></div>
+            <p>≈ ${w} min caminando · ida y vuelta corriendo ≈ ${Math.max(1,Math.round(d.m*2/150))} min${extra?'<br>'+extra:''}</p>
+            <a class="btn pri" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=${d.lat},${d.lon}">Cómo llegar</a></div>`}).join('');
+      }catch(e){if(!sh.isConnected)return;st.innerHTML=esc(geoErr(e))+'<br><button class="btn soft" id="deaRetry" style="margin-top:10px">Reintentar</button>';const b=$('#deaRetry',sh);if(b)b.onclick=sheetDea}
+    });
+}
+/* Reportar un DEA que falta: crea una nota pública y anónima en OpenStreetMap
+   para que voluntarios lo agreguen al mapa. Se pueden buscar con #TimerParoFAC */
+function sheetDeaAdd(){
+  sheet(`<h3>Conozco un DEA que no está</h3>
+    <p class="hint">Se publica como <b>nota pública y anónima</b> en OpenStreetMap, en el punto donde estás. Voluntarios del mapa lo revisan y lo agregan. Si podés, hacelo parado cerca del DEA.</p>
+    <div class="form"><label>Lugar<input id="daL" maxlength="120" placeholder="ej.: Farmacia del Centro, Gimnasio Norte"></label>
+    <label>Dónde está y horario (opcional)<input id="daD" maxlength="200" placeholder="ej.: junto a la caja · lun a sáb 8 a 20 h"></label></div>
+    <p class="hint small" id="daSt">Buscando tu ubicación…</p>
+    <div class="row"><button class="btn soft ghost" data-close>Cancelar</button><button class="btn pri soft" id="daOk" disabled>Enviar</button></div>`,async sh=>{
+      const st=$('#daSt',sh),ok=$('#daOk',sh);let pos=null;
+      try{pos=lastPos&&lastPos.accuracy<=150?lastPos:await locate();if(!sh.isConnected)return;st.textContent='Ubicación lista'+(pos.accuracy?' (±'+Math.round(pos.accuracy)+' m)':'')+'.';ok.disabled=false}
+      catch(e){st.textContent=geoErr(e);return}
+      ok.onclick=async()=>{
+        const lugar=$('#daL',sh).value.trim(),det=$('#daD',sh).value.trim();
+        if(lugar.length<3){$('#daL',sh).focus();st.textContent='Escribí el nombre del lugar.';return}
+        ok.disabled=true;st.textContent='Enviando…';
+        const text='Desfibrilador (DEA) de acceso público reportado desde el Timer de paro FAC.\nLugar: '+lugar+(det?'\nDetalle: '+det:'')+'\nPrecisión de la ubicación: ±'+Math.round(pos.accuracy||0)+' m\nPor favor verificar y agregar como emergency=defibrillator. #DEA #TimerParoFAC';
+        try{const r=await fetch('https://api.openstreetmap.org/api/0.6/notes.json',{method:'POST',body:new URLSearchParams({lat:pos.latitude.toFixed(6),lon:pos.longitude.toFixed(6),text})});
+          if(!r.ok)throw new Error(r.status);const j=await r.json();const id=j&&j.properties&&j.properties.id;
+          st.innerHTML='¡Gracias! Quedó registrado'+(id?' como <a href="https://www.openstreetmap.org/note/'+id+'" target="_blank" rel="noopener">nota '+id+'</a>':'')+'. Va a aparecer en la app cuando lo agreguen al mapa.';
+          ok.textContent='Enviado';
+        }catch(e){ok.disabled=false;st.textContent='No se pudo enviar. Revisá la conexión e intentá de nuevo.'}
+      };
     });
 }
 
