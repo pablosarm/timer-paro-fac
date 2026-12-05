@@ -1,0 +1,24 @@
+{
+  "voz": "sDh3eviBhiuHKi0MjTNq",
+  "modelo": "eleven_multilingual_v2",
+  "frases": {
+    "b_llamar": "Llamá al ciento siete, o al nueve once, y poné el altavoz.",
+    "b_comprimir": "Empezá a comprimir. Fuerte y rápido, en el centro del pecho.",
+    "b_dea_buscar": "Si hay otra persona, que vaya a buscar un desfibrilador.",
+    "b_animo1": "Muy bien. Seguí así.",
+    "b_animo2": "No pares. Lo estás haciendo bien.",
+    "b_animo3": "Dejá que el pecho vuelva a subir.",
+    "b_animo4": "Brazos estirados. Seguí el ritmo del sonido.",
+    "b_cambio_prev": "En quince segundos, cambio de reanimador.",
+    "b_cambio": "Cambien de reanimador. Ahora.",
+    "b_dea_llego": "Prendé el desfibrilador y seguí sus instrucciones.",
+    "b_respira": "Ponela de costado, y controlá que siga respirando.",
+    "b_volver": "Volvé a comprimir. Fuerte y rápido.",
+    "b_fin": "Gracias por actuar. Mostrale esta pantalla al equipo de emergencias.",
+    "a_prep": "Preparen el chequeo de ritmo. Carguen el desfibrilador.",
+    "a_chequeo": "Chequeo de ritmo.",
+    "a_pausa10": "Pasaron diez segundos. Reanuden las compresiones.",
+    "a_adrenalina": "Adrenalina disponible.",
+    "a_antiarritmico": "Consideren el antiarrítmico."
+  }
+}

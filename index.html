@@ -489,6 +489,7 @@ function runHTML(){
       </div>
       <div class="quiet">
         <button class="ibtn" id="bMetro" title="Metrónomo 110/min"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6l4 18H5z"/><path d="m12 15 5-8"/></svg><span>Metrónomo</span></button>
+        <button class="ibtn" id="bVoice" title="Voz guía"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg><span>Voz guía</span></button>
         ${basic()?'':`<button class="ibtn" id="bHT"><span>H y T</span></button>
         <button class="ibtn" id="bMore"><span>Otros registros</span></button>`}
         <button class="ibtn fin" id="bEnd"><span>Finalizar paro</span></button>
@@ -542,12 +543,13 @@ function bind(view){
     app.querySelectorAll('[data-level]').forEach(b=>b.onclick=()=>{if(S.level===b.dataset.level)return;S.level=b.dataset.level;save();try{localStorage.setItem('fac-paro-nivel',S.level)}catch(e){}render(true)});
   } else if(view==='run'){
     $('#bMetro').onclick=()=>{S.metro=!S.metro;save();audio();update(true)};
+    const vb=$('#bVoice');vb.classList.toggle('on',voiceOn());vb.onclick=()=>{const on=!voiceOn();if(on&&!S.sound){S.sound=true;save();render()}setVoice(on);vb.classList.toggle('on',voiceOn());if(on){unlockVoice();toast('Voz guía activada')}else toast('Voz guía desactivada')};
     if($('#bHT'))$('#bHT').onclick=sheetHT;if($('#bMore'))$('#bMore').onclick=sheetMore;$('#bEnd').onclick=sheetEnd;
   } else if(view==='end'){
     $('#bCopy').onclick=copyHC;$('#bPrint').onclick=printSum;$('#bNew').onclick=newCase;
   }
 }
-$('#bSound').onclick=()=>{S.sound=!S.sound;save();audio();if(S.sound)chime.soft();render()};
+$('#bSound').onclick=()=>{S.sound=!S.sound;save();audio();if(S.sound)chime.soft();else{vQueue=[];voiceEl.pause();vBusy=false}render();const vb=$('#bVoice');if(vb)vb.classList.toggle('on',voiceOn())};
 $('#bLog').onclick=sheetLog;$('#bFin').onclick=()=>sheetEnd(S.phase==='rosc'?'rosc':null);
 /* ---------------- Tema: automático, claro u oscuro ---------------- */
 const TH_ICON={auto:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg>',
@@ -571,7 +573,9 @@ function start(){
   const t=now();S.phase='cpr';S.t0=t;S.cycleT=t;S.cycleN=1;S.events=[];
   if(basic()){S.metro=true;log('Inicio de RCP básica (comunidad)','start')}
   else log('Inicio de RCP'+(ped()?' (pediátrico'+(S.weight?', '+fmt(S.weight)+' kg':'')+')':' (adulto)'),'start');
-  chime.soft();buzz(30);render(true);
+  chime.soft();buzz(30);
+  if(voiceOn()){if(basic())say('b_llamar');else unlockVoice()}
+  render(true);
 }
 
 /* ---- Transiciones del algoritmo ---- */
@@ -591,11 +595,11 @@ function rearrest(){act('Nuevo paro: RCP',()=>{if(S.roscT){S.offMs=(S.offMs||0)+
 function giveEpi(){const d=epiDose();act('Adrenalina registrada',()=>{S.epi.push(now());log('Adrenalina '+d.mg+' (dosis '+S.epi.length+')','drug')});buzz(25)}
 function giveAmio(){const d=amioDose();act('Amiodarona registrada',()=>{S.amio.push(now());log('Amiodarona '+d.mg+' (dosis '+S.amio.length+')','drug')})}
 function giveLido(){const d=lidoDose();act('Lidocaína registrada',()=>{S.lido.push(now());log('Lidocaína '+d.mg+' (dosis '+S.lido.length+')','drug')})}
-function finish(outcome,note){act('Paro finalizado',()=>{if(S.pauseT){S.pauseMs+=now()-S.pauseT;S.pauseT=null}S.outcome=outcome;S.endT=now();S.phase='ended';S.endNote=note||'';log((outcome==='ems'?'Fin: llegó la ambulancia / equipo de salud':outcome==='rosc'?'Fin: ROSC sostenido':basic()?'Fin: se detuvo la RCP':'Fin: cese de esfuerzos de reanimación')+(note?' · '+(outcome==='rosc'?'destino: ':'motivo: ')+note:''),'end')});closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
+function finish(outcome,note){vQueue=[];if(basic()&&outcome==='ems')setTimeout(()=>say('b_fin'),500);act('Paro finalizado',()=>{if(S.pauseT){S.pauseMs+=now()-S.pauseT;S.pauseT=null}S.outcome=outcome;S.endT=now();S.phase='ended';S.endNote=note||'';log((outcome==='ems'?'Fin: llegó la ambulancia / equipo de salud':outcome==='rosc'?'Fin: ROSC sostenido':basic()?'Fin: se detuvo la RCP':'Fin: cese de esfuerzos de reanimación')+(note?' · '+(outcome==='rosc'?'destino: ':'motivo: ')+note:''),'end')});closeSheet();window.scrollTo({top:0,behavior:'smooth'})}
 function newCase(sure){if(sure!==true&&S.phase!=='ended'&&S.phase!=='start'&&!confirm('¿Descartar el paro en curso y empezar uno nuevo?'))return;const keep={mode:S.mode,sound:S.sound,level:S.level};S=Object.assign(fresh(),keep);save();lastUndo=null;closeSheet();render(true)}
 
 /* ---------------- Actualización en vivo (4 veces por segundo) ---------------- */
-let prevSec=-1,prepRung=0,checkRung=0;
+let prevSec=-1,prepRung=0,checkRung=0,vP10=null,vEpi=null,vAnti=null;
 function update(full){
   if(app.dataset.view!=='run')return;
   const t=now(),el=t-S.t0;
@@ -614,8 +618,8 @@ function update(full){
     ring.classList.toggle('prep',ce>=PREP);ring.classList.remove('pause','long');
     ph.textContent='Compresiones';big.textContent=left>0?cd(left):'+'+cd(-left);sub.textContent='Ciclo '+S.cycleN;
     // sonidos de aviso, una sola vez por ciclo
-    if(ce>=PREP&&prepRung!==S.cycleN){prepRung=S.cycleN;chime.prep();buzz(60)}
-    if(ce>=CYCLE&&checkRung!==S.cycleN){checkRung=S.cycleN;chime.check();buzz([80,80,80])}
+    if(ce>=PREP&&prepRung!==S.cycleN){prepRung=S.cycleN;chime.prep();buzz(60);say('a_prep')}
+    if(ce>=CYCLE&&checkRung!==S.cycleN){checkRung=S.cycleN;chime.check();buzz([80,80,80]);say('a_chequeo')}
     if(ce>=CYCLE){nowK='check-due';cls='warn';nowH=card('Chequeo de ritmo','Ahora: pausa breve para ver el ritmo','Menos de 10 segundos sin compresiones. Cambiá de compresor.')}
     else if(ce>=PREP){nowK='prep'+S.shockable;cls='warn';nowH=card('Preparate','Chequeo de ritmo en '+Math.ceil(left/1000)+' s','Cargá el desfibrilador mientras se sigue comprimiendo. El próximo compresor, listo.')}
     else nowK=cprCard();
@@ -632,6 +636,7 @@ function update(full){
     ph.textContent='Sin compresiones';big.textContent=Math.floor(pe/1000)+' s';sub.textContent=pe>PAUSE_WARN?'Reanudá ya las compresiones':'Objetivo: menos de 10 s';
     if(S.phase==='check'){
       nowK='check'+(pe>PAUSE_WARN);cls=pe>PAUSE_WARN?'alert':'';
+      if(pe>PAUSE_WARN&&vP10!==S.pauseT){vP10=S.pauseT;say('a_pausa10')}
       nowH=card('Chequeo de ritmo','¿Qué ritmo ves?','Mirá el monitor y, si corresponde, el pulso. Elegí una opción.');
       actsK='check';
       actsH=`<div class="g2">
@@ -671,6 +676,8 @@ function update(full){
   swap($('#acts'),actsK,actsH,null,bindActs);
   quick();
   meds();
+  if(!basic()&&S.phase==='cpr'){const e=epiState(),a=antiState(),es=e&&e.st,as=a&&a.st;
+    if(es==='due'&&vEpi!=='due'&&vEpi!==null)say('a_adrenalina');if(as==='due'&&vAnti!=='due'&&vAnti!==null)say('a_antiarritmico');vEpi=es||'';vAnti=as||''}
   tip();
 }
 function card(k,h,p){return `<div class="k">${esc(k)}</div><h2>${esc(h)}</h2>${p?'<p>'+esc(p)+'</p>':''}`}
@@ -709,9 +716,10 @@ function basicFrame(t,ring,arc,big,ph,sub,C){
   }
   // ciclos de 2 minutos que avanzan solos: solo marcan el cambio de reanimador
   let ce=t-S.cycleT;
-  if(ce>=CYCLE){const n=Math.floor(ce/CYCLE);S.cycleT+=n*CYCLE;S.cycleN+=n;save();ce=t-S.cycleT;chime.check();buzz([80,80,80])}
+  if(ce>=CYCLE){const n=Math.floor(ce/CYCLE);S.cycleT+=n*CYCLE;S.cycleN+=n;save();ce=t-S.cycleT;chime.check();buzz([80,80,80]);if(!S.aedT)say('b_cambio')}
   const left=CYCLE-ce;
-  if(ce>=PREP&&prepRung!==S.cycleN){prepRung=S.cycleN;chime.prep();buzz(60)}
+  if(ce>=PREP&&prepRung!==S.cycleN){prepRung=S.cycleN;chime.prep();buzz(60);if(!S.aedT)say('b_cambio_prev')}
+  if(S.calledT&&!S.aedT&&ce>25000&&ce<95000&&t-vLast>32000&&!vQueue.length&&!vBusy){say(['b_animo1','b_animo3','b_animo2','b_animo4'][vAnimo++%4])}
   arc.style.strokeDashoffset=C*(1-Math.min(1,ce/CYCLE));
   ring.classList.toggle('prep',ce>=PREP);ring.classList.remove('pause','long');
   ph.textContent='Comprimí';big.textContent=cd(left);sub.textContent='hasta cambiar de reanimador';
@@ -728,13 +736,13 @@ function basicMainActs(){return S.aedT
   ?`<button class="btn red" data-b="aedshock"><span class="t">El DEA dio una descarga<small>Seguí comprimiendo enseguida</small></span></button>`
   :`<button class="btn pri" data-b="aed"><span class="t">Llegó el DEA<small>Desfibrilador externo automático</small></span></button>`}
 function basicAct(a){
-  const called=n=>{if(!S.calledT){S.calledT=now();log('Llamada a emergencias'+(n?' ('+n+')':''),'call');save();render()}};
+  const called=n=>{if(!S.calledT){S.calledT=now();log('Llamada a emergencias'+(n?' ('+n+')':''),'call');save();render();if(!S.aedT)say('b_comprimir','b_dea_buscar')}};
   ({call107:()=>called('107'),call911:()=>called('911'),
-    called:()=>act('Llamada registrada',()=>{S.calledT=now();log('Llamada a emergencias','call')}),
-    aed:()=>act('DEA registrado',()=>{S.aedT=now();log('Llegó el DEA: colocado y encendido','aed')}),
+    called:()=>{act('Llamada registrada',()=>{S.calledT=now();log('Llamada a emergencias','call')});say('b_comprimir','b_dea_buscar')},
+    aed:()=>{act('DEA registrado',()=>{S.aedT=now();log('Llegó el DEA: colocado y encendido','aed')});vQueue=[];say('b_dea_llego')},
     aedshock:()=>{act('Descarga del DEA registrada',()=>{S.shocks++;log('El DEA dio la descarga #'+S.shocks,'shock')});buzz([40,60,40])},
-    breathe:()=>act('Registrado: respira',()=>{S.phase='rosc';S.roscT=now();log('La persona respira normalmente / se mueve','rosc')}),
-    again:()=>act('Volvemos a comprimir',()=>{S.offMs=(S.offMs||0)+(now()-S.roscT);S.roscT=null;S.phase='cpr';S.cycleT=now();S.cycleN++;log('Dejó de respirar: se reinicia la RCP','cpr')}),
+    breathe:()=>{act('Registrado: respira',()=>{S.phase='rosc';S.roscT=now();log('La persona respira normalmente / se mueve','rosc')});vQueue=[];say('b_respira')},
+    again:()=>{act('Volvemos a comprimir',()=>{S.offMs=(S.offMs||0)+(now()-S.roscT);S.roscT=null;S.phase='cpr';S.cycleT=now();S.cycleN++;log('Dejó de respirar: se reinicia la RCP','cpr')});if(!S.aedT)say('b_volver')},
     ems:()=>sheetEnd('ems')})[a]();
 }
 
@@ -785,9 +793,27 @@ function tip(){
 }
 function ccf(){if(!S.t0)return'—';const end=S.endT||now(),tot=end-S.t0-(S.offMs||0)-(S.roscT?end-S.roscT:0);if(tot<20000)return'—';const p=S.pauseMs+(S.pauseT?now()-S.pauseT:0);return Math.round(100*(1-p/tot))+' %'}
 
+
+/* ---------------- Voz guía (frases grabadas con ElevenLabs, en assets/voz) ----------------
+   Básico: encendida por defecto. Avanzado: apagada por defecto (habla el líder del equipo).
+   Cuando llega el DEA, la app se calla para no superponerse con la voz del equipo. */
+const voiceEl=new Audio();voiceEl.preload='auto';
+let vQueue=[],vBusy=false,vLast=0,vLastId='',vAnimo=0;
+const voicePref=()=>{try{const v=JSON.parse(localStorage.getItem('fac-paro-voz')||'{}');return v[basic()?'basic':'adv']}catch(e){return undefined}};
+const voiceOn=()=>{const v=voicePref();return S.sound&&(v===undefined?basic():v)};
+function setVoice(on){let v={};try{v=JSON.parse(localStorage.getItem('fac-paro-voz')||'{}')}catch(e){}v[basic()?'basic':'adv']=on;try{localStorage.setItem('fac-paro-voz',JSON.stringify(v))}catch(e){}if(!on){vQueue=[];voiceEl.pause()}}
+function say(...ids){if(!voiceOn())return;ids.forEach(id=>{if(id===vLastId&&now()-vLast<4000)return;if(!vQueue.includes(id))vQueue.push(id)});vNext()}
+function vNext(){if(vBusy||!vQueue.length)return;const id=vQueue.shift();vBusy=true;vLastId=id;vLast=now();
+  voiceEl.src='assets/voz/'+id+'.mp3';voiceEl.volume=1;const p=voiceEl.play();if(p&&p.catch)p.catch(()=>{vBusy=false;vNext()})}
+voiceEl.addEventListener('ended',()=>{vBusy=false;vLast=now();setTimeout(vNext,350)});
+voiceEl.addEventListener('error',()=>{vBusy=false;vNext()});
+const speaking=()=>vBusy&&!voiceEl.paused;
+/* En iPhone el audio se habilita con un toque: se "desbloquea" al iniciar */
+function unlockVoice(){try{voiceEl.muted=true;voiceEl.src='assets/voz/a_chequeo.mp3';const p=voiceEl.play();const done=()=>{voiceEl.pause();voiceEl.currentTime=0;voiceEl.muted=false};if(p&&p.then)p.then(done,()=>{voiceEl.muted=false});else done()}catch(e){}}
+
 /* ---------------- Metrónomo 110/min ---------------- */
 let metroNext=0;
-function metro(){if(!S.metro||S.phase!=='cpr'||!S.sound||!AC)return;const t=AC.currentTime;if(metroNext<t)metroNext=t+.05;while(metroNext<t+.2){tone(1000,.04,.08,metroNext-t);metroNext+=60/110}}
+function metro(){if(!S.metro||S.phase!=='cpr'||!S.sound||!AC)return;const t=AC.currentTime;if(metroNext<t)metroNext=t+.05;const v=speaking()||(basic()&&S.aedT)?.025:.08;while(metroNext<t+.2){tone(1000,.04,v,metroNext-t);metroNext+=60/110}}
 
 /* ---------------- Hojas inferiores ---------------- */
 function sheet(html,onOpen){layer.innerHTML=`<div class="scrim" data-close></div><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div>`;
